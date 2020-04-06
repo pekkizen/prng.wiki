@@ -4,7 +4,7 @@
 The term _float_ is used for both general floating point number and 
 the 64-bit IEEE 754 floating point number, which is also referenced by _float64_.
 A random source of 64-bit unsigned integers by the function Uint64() is
-assumed.
+assumed. The functions presented are in Go language.
 
 ### The uniform distribution in [0, 1)
 
@@ -60,7 +60,7 @@ The floats in [0, 1) (excluding subnormals) are exponentially distributed so tha
 have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+k</sup>. 
 
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
-Most of the floats are near 0 and in [1/2, 1) there are only ~0.2% of all the floats in [0, 1).
+Most of the floats are near 0 and in [1/2, 1) there are only ~0.1% of all the floats in [0, 1).
 
  _**The complete uniform distribution of floats in [0, 1)**_
 can be defined as distribution, where every float f<sub>k</sub> in [0, 1)
@@ -341,7 +341,7 @@ point of view in the introduction to Random_real.c by
 The other way around, Float64Bisect with rounding implements the real number to float
 process described by Campbell.  
 
-The rounding in the random bisecting randomly gives every second time one ULP bigger float
+In the random bisecting the rounding randomly gives every second time one ULP bigger float
 and shifts the whole distribution 0.5 ULPs forward. It is not quite clear, that
 this gives a better approximation of real numbers in the standard uniform distribution.
 The rounding gives a 1 with probability 2<sup>-54</sup>.
@@ -353,4 +353,3 @@ As an algoritm this binary search by bisecting is quite dumb. From the first
 '1' bit it does 52 bisects and finally finds its own search key as the significand
 bits of the float found. The random bisecting is too slow for use as a general 
 random number generator, but useful in testing other generators distributions.
-

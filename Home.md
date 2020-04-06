@@ -258,7 +258,7 @@ After 2<sup>1024</sup> leading zeros the divider variable pow just overflows to 
 Float64_1024 returns zeros.
 These longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5, 
-if one try takes one nanosecond. However, in widely used applications or large parallel 
+if one try takes one nanosecond. In widely used applications or large parallel 
 simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast under 3 ns function, because 99.95% of cases are handled by Float64_64.
@@ -268,12 +268,12 @@ An other implementation of a full accuracy random float function _Random_real.c_
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
 The main difference to Float64_1024 is how
 Random_real.c rounds a random uint64 value to a float64 in the final phase. 
-Simplified and translated to Go: Random_real.c uses float64(u | 1) / (1 << 11) 
-instead of float64(u >> 11), where u is an uint64 starting with a '1' bit. 
+Random_real.c uses float64(u | 1) / (1 << 64) and Float64_1024
+float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit. 
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-Float64_1024 is 3-4 x faster than RandomReal, mainly because RandomReal needs
-a second random uint64 for a single leading zero or more.
+RandomReal is slightly modified to faster Go code, but Float64_1024 still is 3 x faster, 
+mainly because RandomReal needs a second random uint64 for a single leading zero or more.
 
 #### Random bisecting
 We can draw an any length finite approximation of a real number from the standard 

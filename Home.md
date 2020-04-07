@@ -1,8 +1,9 @@
-    Copyright (c) 2014, Pekka Pulkkinen
+Copyright (c) 2014, Pekka Pulkkinen
 
-    Verbatim copying and distribution of this entire article are
-    permitted worldwide, without royalty, in any medium, provided
-    this notice, and the copyright notice, are preserved.
+Copying and distribution of this entire article, ideas and source code    
+are permitted worldwide, without royalty, in any medium, provided    
+the copyright notice is preserved.   
+
 
 ## Generating uniform random floating-point numbers
 

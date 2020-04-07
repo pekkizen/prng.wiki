@@ -362,10 +362,10 @@ the cumulative distribution function:
 - cumulative distribution function P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
 &nbsp; &nbsp; - &nbsp; without rounding f<sub>k+1</sub>
 
-The change in probabilities makes sense.
+The change in probabilities make sense.
 The probaility of f<sub>k</sub> is now the area around it, not after it, 
 and it is now the interval within from
-the mystic real random number gets rounded to f<sub>k</sub>.
+a real random or any number gets rounded to f<sub>k</sub>.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points where the
 number of leading zeros change in the the random bit stream. The points are
@@ -378,8 +378,8 @@ At these points ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
 The rounding takes 1/4 of the probability from these points and the sum of the taken
 probability is carried up and given to the number 1. 
 Which is not fair and we don't like the number 1.
-The zero is a special case, which probability is halved.
-The sum of all the taken probabilities is 2^-54.
+The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
+The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
 In conclusion, it seems that the distribution without rounding is not
 a worse approximation of the real numbers in the standard uniform distribution.

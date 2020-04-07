@@ -4,7 +4,8 @@
 The term _float_ is used for both general floating point number and 
 the 64-bit IEEE 754 floating point number, which is also referenced by _float64_.
 A random source of 64-bit unsigned integers by the function Uint64() is
-assumed. The functions presented are in Go language.
+assumed. The functions presented are in Go language. The package prng
+of the original functions is github.com/pekkizen/prng.
 
 ### The uniform distribution in [0, 1)
 
@@ -273,7 +274,7 @@ Random_real.c uses float64(u | 1) / (1 << 64) and Float64_1024
 float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit. 
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-RandomReal is slightly modified to faster Go code, but Float64_1024 still is 3 x faster, 
+RandomReal is slightly modified to faster Go code, but Float64_1024 still is over 2.5 x faster, 
 mainly because RandomReal needs a second random uint64 for already a single leading zero.
 
 #### Random bisecting
@@ -353,20 +354,23 @@ random number generator, but useful in testing other generators distributions.
 #### The effect of rounding
 
 In the random bisecting the rounding gives every second time one ULP bigger float
-and shifts the whole distribution 0.5 ULPs forward. From the way random bisecting
+and shifts the whole distribution 0.5 ULPs forward. From the way the random bisecting
 do the rounding, we can derive the changed individual probabilities and
-cumulative distribution function.   
-- The probability P(f = f<sub>k</sub>) = ULP(f<sub>k-1</sub>)/2 + ULP(f<sub>k</sub>)/2
-- The cumulative distribution function P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
+the cumulative distribution function:   
+- probability P(f = f<sub>k</sub>) = ULP(f<sub>k-1</sub>)/2 + ULP(f<sub>k</sub>)/2
+&nbsp; &nbsp; - &nbsp; without rounding ULP(f<sub>k</sub>)
+- cumulative distribution function P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
+&nbsp; &nbsp; - &nbsp; without rounding f<sub>k+1</sub>
 
 The change in probabilities makes sense.
-The probaility of f<sub>k</sub> is now the area around it, not after it. It is now the area from where
+The probaility of f<sub>k</sub> is now the area around it, not after it, 
+and it is now the interval within from
 the mystic real random number gets rounded to f<sub>k</sub>.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points where the
 number of leading zeros change in the the random bit stream. The points are
 
-- 1/2, 1/4, 1/8, ... 1/2^1024, 0
+- 1/2, 1/4, 1/8, ... 2<sup>-1024</sup> and 0.
 
 At these points ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)/4 + ULP(f<sub>k</sub>)/2 = 3/4 x ULP(f<sub>k</sub>)
@@ -374,12 +378,13 @@ At these points ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
 The rounding takes 1/4 of the probability from these points and the sum of the taken
 probability is carried up and given to the number 1. 
 Which is not fair and we don't like the number 1.
-The sum totals to 2^-54.
+The zero is a special case, which probability is halved.
+The sum of all the taken probabilities is 2^-54.
 
-As the conclusion, it seems that
-rounding doesn't give a better approximation of the real numbers in the standard uniform distribution.
+In conclusion, it seems that the distribution without rounding is not
+a worse approximation of the real numbers in the standard uniform distribution.
 Or, without rounding the distribution is not biased in any effective way. Only few single points have
-a slightly smaller probability. These claims have still to be tested.
+slightly smaller probabilities. These claims have still to be tested.
 Also, the  rounding costs something and if the 1 is not wanted to the distribution, it costs
-something more. Float64_1024, without rounding, is 3 x faster than the very similar
+something more. Float64_1024, without rounding, is ~3 x faster than the otherwise very similar
 function RandomReal, with rounding.

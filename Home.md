@@ -107,7 +107,7 @@ is a definition of the uniform distribution of floats in terms of real numbers a
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 has a case study of implementations in software, which
-presents quite unnecessary problems in the current uniform float functions. 
+presents quite unnecessary problems in the current widely used uniform float functions. 
 One example is Go math/rand Float64, which is documented:
 _Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
 Go Float64 doesn't return a strictly uniformly distributed number. 
@@ -132,7 +132,7 @@ spaced values with spacing 1/2<sup>53</sup>:
 [0, 1/2<sup>53</sup>, 2/2<sup>53</sup>, ... , (2<sup>53</sup>-1)/2<sup>53</sup>]. 
 In [1/2, 1) they are adjacent floats, every float is included. 
 These _dyadic rationals_ have a finite and unique float64 representation in [0, 1).
-This is a discrete uniform distribution also by the definition, not only
+This is an exact discrete uniform distribution also by the definition, not only
 a rounded floating point approximation.
 
 The mapping from n to f is a bijective function with an inverse function
@@ -152,7 +152,8 @@ evenly spaced floats in any [0, 2<sup>k</sup>).
 An alternative method is to explicitly construct a 64-bit representation of a float64 
 in [1, 2), take it as a float64 and subtract 1. The number 1023 goes to the exponent bits and
 represents an actual exponent 0. The IEEE 754 floating-point format interprets n as a binary 
-decimal with an implicit '1' bit as the whole part: 1.n is a number in [1.0, 1.1111...] ~ [1.0, 2.0) in decimal.
+decimal with an implicit '1' bit as the whole part: 1.n is a number in 
+[1.0, 1.1111...] ~ [1.0, 2.0) in decimal.
 
 ```Go  
     n = Uint64() >> 12
@@ -227,7 +228,7 @@ version is slightly modified and can be found in the package prng xoro.go file. 
 times slower than 53-bit divide, but it has 6.5 times more floats to give.
 
 Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
-implements a uniform distribution of all the normal floats in [0, 1).
+implements the uniform distribution of all the normal floats in [0, 1).
 
 ```Go 
 func Float64_1024() float64 {
@@ -252,7 +253,7 @@ The outcome float distribution covers 99.98% of all the floats in [0, 1).
 The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754 
 subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
 which Float64_1024 misses from the full range of floats in [0, 1).
-Every float (>= 2<sup>-1024</sup>) has a probability equal to its ULP. 
+Every float (>= 2<sup>-1024</sup>) has probability equal to its ULP. 
 
 After 2<sup>1024</sup> leading zeros the divider variable pow just overflows to +inf and 
 Float64_1024 returns zeros.
@@ -273,7 +274,7 @@ float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit.
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
 RandomReal is slightly modified to faster Go code, but Float64_1024 still is 3 x faster, 
-mainly because RandomReal needs a second random uint64 for a single leading zero or more.
+mainly because RandomReal needs a second random uint64 for already a single leading zero.
 
 #### Random bisecting
 We can draw an any length finite approximation of a real number from the standard 
@@ -321,14 +322,14 @@ func Float64Bisect(bitsequence []uint64) float64 {
     return -1
 }
 ```
+Float64Bisect can return every float in [0, 1),
+eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
 **Functions Float64_64 and Float64_1024 are implementations of the random bisecting algoritm**. 
 They are only much more efficient software implementations than Float64Bisect, but
-also, only partial implementations within the intervals above.
-Float64Bisect can return every float in [0, 1),
-eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
+also partial implementations within the intervals above.
 
 Float64Bisect can be modified to apply "rounding". Instead of finally always selecting 
 the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
@@ -336,20 +337,49 @@ Float64Bisect with rounding returns the same float as Random_real.c.
 The forcing/rounding the last bit to '1' by (u | 1) in Random_real.c is essential. 
 Random_real.c implements the random bisecting with rounding algoritm.
 This is a somewhat unexpected result considering the very different
-point of view in the introduction to Random_real.c by
-[Campbell (2014)](http://prng.di.unimi.it/random_real.c).
+algoritms and the ways rounding is done.
 The other way around, Float64Bisect with rounding implements the real number to float
 process described by Campbell.  
 
-In the random bisecting the rounding randomly gives every second time one ULP bigger float
-and shifts the whole distribution 0.5 ULPs forward. It is not quite clear, that
-this gives a better approximation of real numbers in the standard uniform distribution.
-The rounding gives a 1 with probability 2<sup>-54</sup>.
-
 The random bisecting can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
-The bit sequence provides a unique binary search path to the float
+The bit sequence provides a unique binary search path to the float.
 As an algoritm this binary search by bisecting is quite dumb. From the first
 '1' bit it does 52 bisects and finally finds its own search key as the significand
 bits of the float found. The random bisecting is too slow for use as a general 
 random number generator, but useful in testing other generators distributions.
+
+
+#### The effect of rounding
+
+In the random bisecting the rounding gives every second time one ULP bigger float
+and shifts the whole distribution 0.5 ULPs forward. From the way random bisecting
+do the rounding, we can derive the changed individual probabilities and
+cumulative distribution function.   
+- The probability P(f = f<sub>k</sub>) = ULP(f<sub>k-1</sub>)/2 + ULP(f<sub>k</sub>)/2
+- The cumulative distribution function P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
+
+The change in probabilities makes sense.
+The probaility of f<sub>k</sub> is now the area around it, not after it. It is now the area from where
+the mystic real random number gets rounded to f<sub>k</sub>.
+
+But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points where the
+number of leading zeros change in the the random bit stream. The points are
+
+- 1/2, 1/4, 1/8, ... 1/2^1024, 0
+
+At these points ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
+- P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)/4 + ULP(f<sub>k</sub>)/2 = 3/4 x ULP(f<sub>k</sub>)
+
+The rounding takes 1/4 of the probability from these points and the sum of the taken
+probability is carried up and given to the number 1. 
+Which is not fair and we don't like the number 1.
+The sum totals to 2^-54.
+
+As the conclusion, it seems that
+rounding doesn't give a better approximation of the real numbers in the standard uniform distribution.
+Or, without rounding the distribution is not biased in any effective way. Only few single points have
+a slightly smaller probability. These claims have still to be tested.
+Also, the  rounding costs something and if the 1 is not wanted to the distribution, it costs
+something more. Float64_1024, without rounding, is 3 x faster than the very similar
+function RandomReal, with rounding.

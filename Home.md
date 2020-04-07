@@ -1,3 +1,8 @@
+    Copyright (c) 2014, Pekka Pulkkinen
+
+    Verbatim copying and distribution of this entire article are
+    permitted worldwide, without royalty, in any medium, provided
+    this notice, and the copyright notice, are preserved.
 
 ## Generating uniform random floating-point numbers
 

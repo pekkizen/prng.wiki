@@ -1,4 +1,4 @@
-Copyright (c) 2014, Pekka Pulkkinen
+Copyright (c) 2020, Pekka Pulkkinen
 
 Copying and distribution of this entire article, ideas and source code    
 are permitted worldwide, without royalty, in any medium, provided    

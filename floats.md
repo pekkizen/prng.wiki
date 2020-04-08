@@ -1,9 +1,11 @@
+
 Copyright (c) 2020, Pekka Pulkkinen
 
-Copying and distribution of this entire article, ideas and source code    
+Copying and distribution of this text, ideas and source code    
 are permitted worldwide, without royalty, in any medium, provided    
 the copyright notice is preserved.   
 
+This text may change. 
 
 ## Generating uniform random floating-point numbers
 
@@ -281,7 +283,7 @@ float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit.
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
 RandomReal is slightly modified to faster Go code, but Float64_1024 still is over 2.5 x faster, 
-mainly because RandomReal needs a second random uint64 for already a single leading zero.
+mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
 #### Random bisecting
 We can draw an any length finite approximation of a real number from the standard 
@@ -341,6 +343,7 @@ also partial implementations within the intervals above.
 Float64Bisect can be modified to apply "rounding". Instead of finally always selecting 
 the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
 Float64Bisect with rounding returns the same float as Random_real.c. 
+This is based on simulations by wide range of random bit streams.
 The forcing/rounding the last bit to '1' by (u | 1) in Random_real.c is essential. 
 Random_real.c implements the random bisecting with rounding algoritm.
 This is a somewhat unexpected result considering the very different

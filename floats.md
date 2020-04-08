@@ -57,7 +57,7 @@ An ULP means a _unit of least precision_ or a _unit in the last place_.
 The gap between two adjacent floats is 1 ULP. 
 Two adjacent floats differ only in the least significant bit.     
 ULP is here used as a **property of a floating point number**:
-- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub>, &nbsp; the distance to next bigger adjacent float.
+- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to next bigger adjacent float.
 
 For those interested in ULPs: 
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), where ULP is defined as a property of a real number.
@@ -69,7 +69,7 @@ The floats in [0, 1) (excluding subnormals) are exponentially distributed so tha
 have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+k</sup>. 
 
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
-Most of the floats are near 0 and in [1/2, 1) there are only ~0.1% of all the floats in [0, 1).
+Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
  _**The complete uniform distribution of floats in [0, 1)**_
 can be defined as distribution, where every float f<sub>k</sub> in [0, 1)
@@ -87,8 +87,8 @@ a uniform distribution of floats vs. computing floats
 with a standard uniform distribution. 
 The concept of uniform distribution of floats in [0, 1) and drawing random numbers from it,
 seems to be hard to find anywhere. 
-The "producing random floats" is mostly described as to somehow 
-compute a uniform "real number" in [0, 1) and then round it to a floating point number.
+The "producing random floats" is mostly described as to conceptually
+compute a uniform real number in [0, 1) and then round it to a floating point number.
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
@@ -274,7 +274,7 @@ Random_real.c rounds a random uint64 value to a float64 in the final phase.
 Random_real.c uses float64(u | 1) / (1 << 64) and Float64_1024
 float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit. 
 At the end of the next section Random_real.c is compared to the random bisecting.
-A Go implementation, function RandomReal, is in the package prng xoro.go file. 
+A Go implementation, function Float64RandomReal, is in the package prng xoro.go file. 
 RandomReal is modified to faster Go code, but Float64_1024 is still over 2.5 x faster, 
 mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
@@ -293,12 +293,10 @@ The probability of a returned float is 1/2^bisectings. This is
 also the ULP of the float, which ensures that the floats returned are from 
 the complete uniform distribution of floats in [0, 1). 
 
-The bit sequence is interpreted as a binary desimal random number starting with an
+The bit sequence can be interpreted as a binary desimal random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence eg. 0.0110... in [0, 1).
 Float64Bisect encodes this to a float64 by selecting the right half of the interval
 with a '1' bit and the left half with a '0' bit. 
-The random binary selection is essential, but
-interpreting the bit sequence to be anything is not.
 From two adjacent floats, the smaller is selected, which
 ensures, that we never get a 1. 
 
@@ -359,10 +357,11 @@ In the random bisecting the rounding gives every second time one ULP bigger floa
 and shifts the whole distribution 0.5 ULPs forward. From the way the random bisecting
 do the rounding, we can derive the changed individual probabilities and
 the cumulative distribution function:   
-- probability P(f = f<sub>k</sub>) = ULP(f<sub>k-1</sub>)/2 + ULP(f<sub>k</sub>)/2
-&nbsp; &nbsp; - &nbsp; without rounding ULP(f<sub>k</sub>)
-- cumulative distribution function P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
-&nbsp; &nbsp; - &nbsp; without rounding f<sub>k+1</sub>
+- P(f = f<sub>k</sub>) = ULP(f<sub>k-1</sub>)/2 + ULP(f<sub>k</sub>)/2
+&nbsp; &nbsp;  &nbsp; 
+without rounding ULP(f<sub>k</sub>)
+-  P(f <= f<sub>k</sub>) = f<sub>k+1</sub> - ULP(f<sub>k</sub>)/2
+&nbsp; &nbsp;  &nbsp; without rounding f<sub>k+1</sub>
 
 The change in probabilities make sense.
 The probaility of f<sub>k</sub> is now the area around it, not after it, 
@@ -374,19 +373,34 @@ number of leading zeros change in the the random bit stream. The points are
 
 - 1/2, 1/4, 1/8, ... 2<sup>-1024</sup> and 0.
 
-At these points ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
+At these points 
+- ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)/4 + ULP(f<sub>k</sub>)/2 = 3/4 x ULP(f<sub>k</sub>)
 
 The rounding takes 1/4 of the probability from these points and the sum of the taken
 probability is carried up and given to the number 1. 
-Which is not fair and we don't like the number 1.
+Which is unfair and we don't like the number 1.
 The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
-In conclusion, it seems that the distribution without rounding is not
-a worse approximation of the real numbers in the standard uniform distribution.
-Or, without rounding the distribution is not biased in any effective way. Only few single points have
-slightly smaller probabilities. These claims have still to be tested.
+#### Conclusions    
+
+The complete uniform distribution of floats with rounding is the best
+floating point approximation of the standard uniform distribution.
+However, the distribution without rounding is not
+biased in any effective way. Only few single points have
+slightly bigger  probabilities. So, the rounding is not needed
+and the presented complete uniform distribution of floats in [0, 1)
+can be used.
+
 Also, the  rounding costs something and if the 1 is not wanted to the distribution, it costs
 something more. Float64_1024, without rounding, is ~3 x faster than the otherwise very similar
-function RandomReal, with rounding.
+function RandomReal, with rounding.  
+
+The concept of rounding is based on a concept of having numbers to  round.
+Using a random bit stream to draw numbers from 
+the complete uniform distribution of floats is an exactly
+defined process, which don't need these concepts. The random stream can
+be interpreted as a desimal binary number, but this not necessary.
+
+All claims and numbers in this text have still to be checked and tested.

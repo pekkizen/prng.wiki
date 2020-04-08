@@ -373,7 +373,8 @@ number of leading zeros change in the the random bit stream. The points are
 
 - 1/2, 1/4, 1/8, ... 2<sup>-1024</sup> and 0.
 
-At these points 
+The points are 2<sup>52</sup> floats apart of each other.
+At these points f<sub>k</sub>
 - ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>)/2 and
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)/4 + ULP(f<sub>k</sub>)/2 = 3/4 x ULP(f<sub>k</sub>)
 
@@ -386,7 +387,8 @@ The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a
 #### Conclusions    
 
 The complete uniform distribution of floats with rounding is the best
-floating point approximation of the standard uniform distribution.
+floating point approximation of the standard uniform distribution
+of real numbers.
 However, the distribution without rounding is not
 biased in any effective way. Only few single points have
 slightly bigger  probabilities. So, the rounding is not needed
@@ -401,6 +403,6 @@ The concept of rounding is based on a concept of having numbers to  round.
 Using a random bit stream to draw numbers from 
 the complete uniform distribution of floats is an exactly
 defined process, which don't need these concepts. The random stream can
-be interpreted as a decimal binary number, but this not necessary.
+be interpreted as a binary decimal number, but this not necessary.
 
 All claims and numbers in this text have still to be checked and tested.

@@ -9,7 +9,7 @@ This text may change.
 
 ## Generating uniform random floating-point numbers
 
-The term _float_ is used for both general floating point number and 
+The term _float_ is used for both general floating-point number and 
 the 64-bit IEEE 754 floating point number, which is also referenced by _float64_.
 A random source of 64-bit unsigned integers by the function Uint64() is
 assumed. The functions presented are in Go language. The package prng
@@ -17,7 +17,7 @@ of the original functions is github.com/pekkizen/prng.
 
 ### The uniform distribution in [0, 1)
 
-The uniform distribution of floats in [0, 1) is not a generally well defined concept.
+The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is not uniform
 by any usefull definition.  The distribution normally wanted is a floating point
 approximation of the  _continuous uniform distribution_ of real random numbers r in [0, 1).
@@ -56,7 +56,7 @@ In measuring floating point number distances, the concept of _ULP_ is generally 
 An ULP means a _unit of least precision_ or a _unit in the last place_. 
 The gap between two adjacent floats is 1 ULP. 
 Two adjacent floats differ only in the least significant bit.     
-ULP is here used as a **property of a floating point number**:
+ULP is here used as a **property of a floating-point number**:
 - ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to next bigger adjacent float.
 
 For those interested in ULPs: 
@@ -88,7 +88,7 @@ with a standard uniform distribution.
 The concept of uniform distribution of floats in [0, 1) and drawing random numbers from it,
 seems to be hard to find anywhere. 
 The "producing random floats" is mostly described as to conceptually
-compute a uniform real number in [0, 1) and then round it to a floating point number.
+compute a uniform real number in [0, 1) and then round it to a floating-point number.
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
@@ -338,7 +338,7 @@ This is based on simulations by wide range of random bit streams.
 The forcing/rounding the last bit to '1' by (u | 1) in Random_real.c is essential. 
 Random_real.c implements the random bisecting with rounding algoritm.
 This is a somewhat unexpected result considering the very different
-algoritms and the ways rounding is done.
+algorithms and the ways rounding are done.
 The other way around, Float64Bisect with rounding implements the real number to float
 process described by Campbell.  
 
@@ -371,7 +371,7 @@ a real random or any number gets rounded to f<sub>k</sub>.
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points where the
 number of leading zeros change in the the random bit stream. The points are
 
-- 1/2, 1/4, 1/8, ... 2<sup>-1024</sup> and 0.
+- 1/2, 1/4, 1/8, ... 2<sup>-1022</sup> and 0.
 
 The points are 2<sup>52</sup> floats apart of each other.
 At these points f<sub>k</sub>
@@ -391,7 +391,7 @@ floating point approximation of the standard uniform distribution
 of real numbers.
 However, the distribution without rounding is not
 biased in any effective way. Only few single points have
-slightly bigger  probabilities. So, the rounding is not needed
+slightly bigger  probabilities. So, the rounding is not necessary
 and the presented complete uniform distribution of floats in [0, 1)
 can be used.
 
@@ -399,10 +399,10 @@ Also, the  rounding costs something and if the 1 is not wanted to the distributi
 something more. Float64_1024, without rounding, is ~3 x faster than the otherwise very similar
 function RandomReal, with rounding.  
 
-The concept of rounding is based on a concept of having numbers to  round.
+The concept of rounding is based on a concept of having some numbers to  round.
 Using a random bit stream to draw numbers from 
 the complete uniform distribution of floats is an exactly
 defined process, which don't need these concepts. The random stream can
 be interpreted as a binary decimal number, but this not necessary.
 
-All claims and numbers in this text have still to be checked and tested.
+Claims and numbers in this text have still to be checked and tested.

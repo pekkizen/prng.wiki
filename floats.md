@@ -176,17 +176,17 @@ an evenly spaced float64 interval and
 the rest 52 bits as the float64 significand bits. If leading zeros >= 11, a float from an evenly
 spaced distribution in [0, 2<sup>-11</sup>) is returned.
 
-```Go   
-func Float64_64(urand uint64) float64 {
+  
+`func Float64_64(urand uint64) float64 {`
 
-    zeros := uint64(bits.LeadingZeros64(urand))
-    if zeros >= 11 { 
-        return float64(urand) / (1<<64)             // the result is in [0, 2^-11)
-    }                                                
-    f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
-    return f / float64(uint64(1 << zeros))          
-}                                                   
-```
+    `zeros := uint64(bits.LeadingZeros64(urand))`
+    `if zeros >= 11 { `
+        `return float64(urand) / (1<<64)             // the result is in [0, 2^-11)`
+    `}                                                `
+    `f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)`
+    `return f / float64(uint64(1 << zeros))          `
+`}  `                                                 
+
 In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
 In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>. 
 Each leading zero doubles the float density and halves the individual float probability.

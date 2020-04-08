@@ -108,16 +108,11 @@ and _chooses floating-point values in the range such that the
 probability that a given value is chosen is proportional to the distance between
 it and its two neighbors,_ but don't explain why to choose this way. 
 
-Stackoverflow has a subject [Generate uniformly random float which can return all possible values](https://stackoverflow.com/questions/53277105/generate-uniformly-random-float-which-can-return-all-possible-values),
-which brings up  the problems. In
-[Uniformly distributed secure floating point numbers in \[0,1)](https://crypto.stackexchange.com/questions/31657/uniformly-distributed-secure-floating-point-numbers-in-0-1)
-is a definition of the uniform distribution of floats in terms of real numbers and rounding.
-
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 has a case study of implementations in software, which
 presents quite unnecessary problems in the current widely used uniform float functions. 
-One example is Go math/rand Float64, which is documented:
+One example is Go math/rand Float64, which is documented
 _Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
 Go Float64 doesn't return a strictly uniformly distributed number. 
 
@@ -128,7 +123,7 @@ Generally, library random functions use a discrete uniform distribution of evenl
 float values in [0, 1). The maximum number of floats is 2<sup>53</sup> with
 spacing 2<sup>-53</sup>. An other approach is to use all or less floats in [0, 1) and assign individual
 float probabilities so, that the resulting distribution implements the
-uniform distribution condition.
+uneven uniform distribution condition.
 
 Almost always random floats are made by dividing a random integer by another integer.
 Selecting the integer sizes varies, but for 64-bit numbers a simple and working formula is
@@ -141,8 +136,6 @@ spaced values with spacing 1/2<sup>53</sup>:
 [0, 1/2<sup>53</sup>, 2/2<sup>53</sup>, ... , (2<sup>53</sup>-1)/2<sup>53</sup>]. 
 In [1/2, 1) they are adjacent floats, every float is included. 
 These _dyadic rationals_ have a finite and unique float64 representation in [0, 1).
-This is an exact discrete uniform distribution also by the definition, not only
-a rounded floating point approximation.
 
 The mapping from n to f is a bijective function with an inverse function
 ```Go   
@@ -188,9 +181,9 @@ func Float64_64(urand uint64) float64 {
 
     zeros := uint64(bits.LeadingZeros64(urand))
     if zeros >= 11 { 
-        return float64(urand) / (1 << 64)             // the result is in [0, 2^-11)
+        return float64(urand) / (1<<64)             // the result is in [0, 2^-11)
     }                                                
-    f := float64((urand << zeros) >> 11) / (1 << 53)  // f goes to [1/2, 1)
+    f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
     return f / float64(uint64(1 << zeros))          
 }                                                   
 ```
@@ -248,17 +241,17 @@ func Float64_1024() float64 {
     pow := 1.0
     for hi == 0 { 
         hi = Uint64() 
-        pow *= (1 << 64)
+        pow *= 1<<64
     }
     lo := x.Uint64()
     zeros := uint64(bits.LeadingZeros64(hi))
     hi = (hi << zeros) | (lo >> (64 - zeros))
-    f := float64(hi >> 11) / (1 << 53)              // f goes to [1/2, 1)
+    f := float64(hi >> 11) / (1<<53)              // f goes to [1/2, 1)
     return  f / (pow * float64(uint64(1 << zeros))) // divide by 2^all_zeros
 }
 ```
 Float64_1024 converts a random sequence of bits to a float64 in [0, 1).
-The outcome float distribution covers 99.98% of all the floats in [0, 1). 
+The outcome float distribution covers 99.988% of all the floats in [0, 1). 
 The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754 
 subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
 which Float64_1024 misses from the full range of floats in [0, 1).
@@ -282,7 +275,7 @@ Random_real.c uses float64(u | 1) / (1 << 64) and Float64_1024
 float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit. 
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-RandomReal is slightly modified to faster Go code, but Float64_1024 still is over 2.5 x faster, 
+RandomReal is modified to faster Go code, but Float64_1024 is still over 2.5 x faster, 
 mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
 #### Random bisecting

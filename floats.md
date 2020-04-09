@@ -306,13 +306,14 @@ func Float64Bisect(bitsequence []uint64) float64 {
     left, mean, right := 0.0, 0.5, 1.0
     for k := 0; k < len(bitsequence); k++ {
         u := bitsequence[k]
-        for bit := uint64(0); bit < 64; bit++ {
-
-            if u & (1 << (63 - bit)) != 0 {
+        for b := 0; b < 64; b++ {
+            
+            if u & (1<<63) != 0 {
                 left = mean                 // '1' bit -> take the right half, big numbers					
             } else {
                 right = mean                // '0' bit -> take the left half, small numbers					
             }
+            u <<= 1
             mean = (left + right) / 2
             if mean == left || mean == right { // right - left = 1 ULP
                 return left
@@ -406,29 +407,38 @@ with rounding
 - P(f < 0.5) = 0.5 - 2<sup>-54</sup>  
 
 The equal to 0.5 includes also numbers > 0.5, that rounds to 0.5.
-This is a property of these discrete  uniform distributions and cannot
-be easily fixed to be anything else.
+This is a property of these discrete uniform distributions and cannot
+be easily fixed to be anything else. Functions Float64_64 and Float64_1024
+are very simple to modify for rounding. Below modification for Float64_64.
+
+```Go 
+    Replace
+    f := float64((urand << zeros) >> 11) / (1<<53)  
+    by 
+    f := float64(((urand << zeros) >> 10 + 1) >> 1 ) / (1<<53)
+}                                                   
+```
+Rounding takes a 54-bit unsigned integer value, 
+adds 1 to it and then truncates it to a 53-bit value.
+This takes number 1 to the distribution with probability 2<sup>-54</sup>.
+Package prng functions Float64_64R and Float64_1024R use resampling,
+if number 1 happens. Rounding and resampling slow down these function
+less than 20%.
 
 
 #### Conclusions    
 
 The complete uniform distribution of floats with rounding is the best
 floating point approximation of the standard uniform distribution
-of real numbers. The only problem with it is the cost of rounding.
-Float64_1024, without rounding, is ~3 x faster than the otherwise very similar
-function RandomReal, with rounding and if the 1 is not wanted 
-to the distribution, handling it in RandomReal
-would cost some more. The rounding would not be difficult to implement
-in Float64_64 and Float64_1024 functions. Keeping especially Float64_64 small
-and fast function is difficult.
-
-The difference of rounding or not is so small, that is hard to see 
-it affect anything
-and rounding may well be considered unnecessary. 
-So, the presented complete uniform distribution of floats in [0, 1),
-without rounding, could be a good general choice.
-However, the un/necessity of the rounding should still be considered
-in different possible case scenarios.
+of real numbers. 
+However, the difference of rounding or not, 
+is so small that it's hard to see 
+it affecting anything. The cost of rounding is also small, but
+handling the 1 is a nuisance. The first and bigger choice is 
+between even and uneven distrubutions. 
+The benefits of rounding should be some way justified by some use scenarios.
+Otherwise it is just simpler to use the complete uniform distribution of floats
+without rounding.
 
 The concept of rounding is based on a concept of having a number to  round.
 Using a random bit stream to draw numbers from 

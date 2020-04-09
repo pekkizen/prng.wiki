@@ -409,20 +409,28 @@ with rounding
 The equal to 0.5 includes also numbers > 0.5, that rounds to 0.5.
 This is a property of these discrete uniform distributions and cannot
 be easily fixed to be anything else. Functions Float64_64 and Float64_1024
-are very simple to modify for rounding. Below modification for Float64_64.
+are very simple to modify for rounding. Below is the modification for Float64_64.
 
 ```Go 
     Replace
     f := float64((urand << zeros) >> 11) / (1<<53)  
     by 
-    f := float64(((urand << zeros) >> 10 + 1) >> 1 ) / (1<<53)
-}                                                   
+    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53)
+
+    or by the RandomReal rounding
+
+    f := float64((urand << zeros) | 1) / (1<<64)                                                    
 ```
-Rounding takes a 54-bit unsigned integer value, 
+The first rounding takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
 This takes number 1 to the distribution with probability 2<sup>-54</sup>.
+An essential point in the RandomReal rounding is, that the 64-bit
+value divided starts with a '1' bit and f goes to [1/2, 1).
+The two rounding method are equivalent, although they do not look like it.
+The first one is faster. A partly explanation is 
+that the operation float64(urand) is faster, when urand has 11 leading zeros. 
 Package prng functions Float64_64R and Float64_1024R use resampling,
-if number 1 happens. Rounding and resampling slow down these function
+if the number 1 happens. Rounding and resampling slow down these function
 less than 20%.
 
 
@@ -435,7 +443,7 @@ However, the difference of rounding or not,
 is so small that it's hard to see 
 it affecting anything. The cost of rounding is also small, but
 handling the 1 is a nuisance. The first and bigger choice is 
-between even and uneven distrubutions. 
+between even and uneven distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
 Otherwise it is just simpler to use the complete uniform distribution of floats
 without rounding.

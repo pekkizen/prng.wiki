@@ -89,6 +89,9 @@ The concept of uniform distribution of floats in [0, 1) and drawing random numbe
 seems to be hard to find anywhere. 
 The "producing random floats" is mostly described as to conceptually
 compute a uniform real number in [0, 1) and then round it to a floating-point number.
+The complete uniform distribution of floats can be adjusted for "rounding
+a real number".
+
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
@@ -336,7 +339,6 @@ Float64Bisect can be modified to apply "rounding". Instead of finally always sel
 the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
 Float64Bisect with rounding returns the same float as Random_real.c. 
 This is based on simulations by wide range of random bit streams.
-The forcing/rounding the last bit to '1' by (u | 1) in Random_real.c is essential. 
 Random_real.c implements the random bisecting with rounding algoritm.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
@@ -370,10 +372,10 @@ with rounding
 The change in the probabilities make sense.
 The probaility of f<sub>k</sub> is now the area around it, not after it, 
 and it is now the interval within from
-a real random or any number gets rounded to f<sub>k</sub>. 
+a real random or any number gets rounded to float f<sub>k</sub>. 
 The probability is the same as the probability of getting a f = f<sub>k</sub> 
 by drawing a real number from
-the standard uniform distribution and rounding it to a float f.
+the standard uniform distribution and then rounding it to a float.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points where the
 number of leading zeros change in the the random bit stream. The points are
@@ -408,35 +410,43 @@ with rounding
 
 The equal to 0.5 includes also numbers > 0.5, that rounds to 0.5.
 This is a property of these discrete uniform distributions and cannot
-be easily fixed to be anything else. Functions Float64_64 and Float64_1024
-are very simple to modify for rounding. Below is the modification for Float64_64.
+be easily fixed to be anything else. The functions Float64_64 and Float64_1024
+can be modified for rounding very simply. The modification for Float64_64
+is below.
+The zeros is the number of leading zeros in urand.
 
 ```Go 
     Replace
     f := float64((urand << zeros) >> 11) / (1<<53)  
     by 
-    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53)
-
-    or by the RandomReal rounding
-
-    f := float64((urand << zeros) | 1) / (1<<64)                                                    
+    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Package prng
+    or 
+    f := float64((urand << zeros) | 1) / (1<<64)  // Random_real.c                                          
 ```
-The first rounding takes a 54-bit unsigned integer value, 
+The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
-This takes number 1 to the distribution with probability 2<sup>-54</sup>.
-An essential point in the RandomReal rounding is, that the 64-bit
-value divided starts with a '1' bit and f goes to [1/2, 1).
-The two rounding method are equivalent, although they do not look like it.
-The first one is faster. A partly explanation is 
-that the operation float64(urand) is faster, when urand has 11 leading zeros. 
+This takes number 1 to the distribution with the probability 2<sup>-54</sup>.
 Package prng functions Float64_64R and Float64_1024R use resampling,
-if the number 1 happens. Rounding and resampling slow down these function
+if the 1 happens. Rounding and resampling slow down these function
 less than 20%.
+
+The two rounding methods are equivalent, although they do not look like it.
+For all unsigned integers urand > 0 they give the same f. 
+The first method explicitly do the rounding and the Random_real method
+leaves it to the CPU. 
+Setting the last bit to '1' by (u | 1) in Random_real is essential. 
+This prevents the IEEE 754 "ties to even" rule rounding downwards.
+Another essential point is, that the 64-bit
+value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
+The explicit rounding and exact computations make the first
+method clearly faster.
+
 
 
 #### Conclusions    
 
-The complete uniform distribution of floats with rounding is the best
+The complete uniform distribution of floats, adjusted by rounding,
+seems to be the most accurate
 floating point approximation of the standard uniform distribution
 of real numbers. 
 However, the difference of rounding or not, 
@@ -445,10 +455,9 @@ it affecting anything. The cost of rounding is also small, but
 handling the 1 is a nuisance. The first and bigger choice is 
 between even and uneven distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
-Otherwise it is just simpler to use the complete uniform distribution of floats
-without rounding.
+Otherwise it is just simpler to use the complete uniform distribution of floats.
 
-The concept of rounding is based on a concept of having a number to  round.
+The concept of rounding is based on a concept of having a number to round.
 Using a random bit stream to draw numbers from 
 the complete uniform distribution of floats is an exactly
 defined process, which don't need these concepts. The random stream can

@@ -12,6 +12,7 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
+0. The concept of unevenly spaced uniform discrete distribution in [0, 1).
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
@@ -29,7 +30,7 @@ of the original functions is github.com/pekkizen/prng.
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is not uniform
-by any usefull definition.  The distribution normally wanted is a floating point
+by any useful definition.  The distribution normally wanted is a floating point
 approximation of the  _continuous uniform distribution_ of real random numbers r in [0, 1).
 This can be defined
 by its _cumulative distribution function (CDF)_
@@ -60,7 +61,7 @@ a necessary condition for a distribution to be uniform.
 **Every random number in a discrete uniform distribution in [0, 1) must have 
 a probability equal to the space it occupies in [0, 1)**.
 This condition doesn't depend on the spacing and [0, 1) can
-be divided subintervals of different, even or uneven, spacings. 
+be divided to subintervals of different, even or uneven, spacings. 
 
 In measuring floating point number distances, the concept of _ULP_ is generally used.
 An ULP means a _unit of least precision_ or a _unit in the last place_. 
@@ -305,34 +306,46 @@ The probability of a returned float is 1/2^bisections. This is
 also the ULP of the float, which ensures that the floats returned are from 
 the complete uniform distribution of floats in [0, 1). 
 
-The bit sequence can be interpreted as a binary desimal random number starting with an
+The bit sequence provided by Uint64() can be interpreted as a binary desimal 
+random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence eg. 0.0110... in [0, 1).
 Float64Bisect encodes this to a float64 by selecting the right half of the interval
-with a '1' bit and the left half with a '0' bit. 
-From two adjacent floats, the smaller is selected, which
-ensures, that we never get a 1. 
+with a '1' bit and the left half with a '0' bit. Float64Bisect implements also
+rounding of the binary desimal number at the final step.
+Without rounding from two adjacent floats, the smaller is selected, which
+ensures, that we never get a 1. With rounding the bigger one is selected,
+if the next incoming bit is '1'. This brings 1 to the distribution.
+
 
 ```Go
-func Float64Bisect(bitsequence []uint64) float64 {
+func Float64Bisect(round bool) float64 {
 	
     left, mean, right := 0.0, 0.5, 1.0
-    for k := 0; k < len(bitsequence); k++ {
-        u := bitsequence[k]
+    for {
+        u := Uint64()
         for b := 0; b < 64; b++ {
             
             if u & (1<<63) != 0 {
-                left = mean                 // '1' bit -> take the right half, big numbers					
+                left = mean               // '1' bit -> take the right half, big numbers					
             } else {
-                right = mean                // '0' bit -> take the left half, small numbers					
+                right = mean              // '0' bit -> take the left half, small numbers					
             }
             u <<= 1
             mean = (left + right) / 2
             if mean == left || mean == right { // right - left = 1 ULP
+                if !round {
+                    return left                // no rounding
+                }
+                if b == 63 {
+                    u = x.Uint64()
+                }
+                if u & (1<<63) != 0 {          // '1' bit -> round up
+                    return right								
+                } 
                 return left
             }
        }   
     }   
-    return -1
 }
 ```
 Float64Bisect can return every float in [0, 1),
@@ -344,11 +357,10 @@ Expressed as another way:
 They are only much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
-Float64Bisect can be modified to apply "rounding". Instead of finally always selecting 
-the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
+
 Float64Bisect with rounding returns the same float as random_real.c. 
 This is based on simulations by wide range of random bit streams.
-Function random_real.c implements the random bisection with rounding algoritm.
+So, function random_real.c implements the random bisection with rounding algoritm.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
 The other way around, Float64Bisect with rounding implements the real number to float
@@ -357,8 +369,8 @@ process described by Campbell.
 The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
-As an algoritm this binary search by bisection is quite dumb. From the first
-'1' bit it does 52 bisects and finally finds its own search key as the significand
+As an algorithm this binary search by bisection is quite dumb. From the first
+'1' bit it does 52 bisects and finally finds its own search key as the significant
 bits of the float found. The random bisection is too slow for use as a general 
 random number generator, but useful in testing other generators distributions.
 
@@ -379,7 +391,7 @@ with rounding
 - P(f <= f<sub>k</sub>) = &nbsp;f<sub>k</sub> + ULP(f<sub>k</sub>) / 2
 
 The change in the probabilities make sense.
-The probaility of f<sub>k</sub> is now the area around it, not after it, 
+The probability of f<sub>k</sub> is now the area around it, not after it, 
 and it is now the interval within from
 a real random or any number gets rounded to float f<sub>k</sub>. 
 The probability is the same as the probability of getting a f = f<sub>k</sub> 

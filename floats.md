@@ -1,13 +1,23 @@
 
 Copyright (c) 2020, Pekka Pulkkinen
 
-Copying and distribution of this text, ideas and source code    
+Copying and distribution of this article, ideas and source code    
 are permitted worldwide, without royalty, in any medium, provided    
-the copyright notice is preserved.   
+the copyright notice is preserved and a reference to this article is  given.   
 
-This text may change. 
 
 ## Generating uniform random floating-point numbers
+
+### Introduction
+
+This article presents,
+
+1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
+2. The method of random bisection to draw random numbers from this distribution.
+3. The modification of the random bisection method for rounding "real numbers".
+4. A set of fast functions, which partly or fully implements the random bisection method.
+
+This article is not organized well.
 
 The term _float_ is used for both general floating-point number and 
 the 64-bit IEEE 754 floating point number, which is also referenced by _float64_.
@@ -194,7 +204,10 @@ In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is 
 In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>. 
 Each leading zero doubles the float density and halves the individual float probability.
 Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more 
-floats to select in a same length interval.
+floats to select in a same length interval. The probabilities and distributions below are
+given for a floating-point number f. The context to real numbers is
+discussed in the section Effects of rounding.
+
 The float distribution has a discrete CDF       
 - F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub>     
 
@@ -272,23 +285,23 @@ Package prng function Float64_1024R is Float64_1024 modified by rounding.
 An other implementation of a full accuracy random float function _Random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
 The function is equivalent to Float64_1024R.
-At the end of the next section Random_real.c is compared to the random bisecting.
+At the end of the next section Random_real.c is compared to the random bisection.
 A Go implementation, function Float64RandomReal, is in the package prng xoro.go file. 
 RandomReal is modified to faster Go code, but Float64_1024R is still ~2.7 x faster, 
 mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
-#### Random bisecting
+#### Random bisection
 We can draw an any length finite approximation of a real number from the standard 
-uniform distribution by random bisecting:
+uniform distribution by random bisection:
 - Split the interval [0, 1) into two equal length halves. Select either one by random
 and repeat with the selected half. Stop when the interval length is less 
 than desired accuracy. Return the interval middle value.
 
-Float64Bisect implements the random bisecting for floats and  an arbitrary 
+Float64Bisect implements the random bisection for floats and  an arbitrary 
 length random bit sequence.
 For an enough long sequence, it stops after the interval is one ULP and cannot 
 be splitted anymore. Every float in [0, 1) has a possibility to be selected. 
-The probability of a returned float is 1/2^bisectings. This is 
+The probability of a returned float is 1/2^bisections. This is 
 also the ULP of the float, which ensures that the floats returned are from 
 the complete uniform distribution of floats in [0, 1). 
 
@@ -327,7 +340,7 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
-**Functions Float64_64 and Float64_1024 are implementations of the random bisecting algoritm**. 
+**Functions Float64_64 and Float64_1024 are implementations of the random bisection algoritm**. 
 They are only much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
@@ -335,25 +348,25 @@ Float64Bisect can be modified to apply "rounding". Instead of finally always sel
 the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
 Float64Bisect with rounding returns the same float as random_real.c. 
 This is based on simulations by wide range of random bit streams.
-Function random_real.c implements the random bisecting with rounding algoritm.
+Function random_real.c implements the random bisection with rounding algoritm.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
 The other way around, Float64Bisect with rounding implements the real number to float
 process described by Campbell.  
 
-The random bisecting can also be regarded as a search algorithm,
+The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
-As an algoritm this binary search by bisecting is quite dumb. From the first
+As an algoritm this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisects and finally finds its own search key as the significand
-bits of the float found. The random bisecting is too slow for use as a general 
+bits of the float found. The random bisection is too slow for use as a general 
 random number generator, but useful in testing other generators distributions.
 
 
 #### The effect of rounding
 
-In the random bisecting the rounding gives every second time one ULP bigger float
-and shifts the whole distribution 0.5 ULPs forward. From the way the random bisecting
+In the random bisection the rounding gives every second time one ULP bigger float
+and shifts the whole distribution 0.5 ULPs forward. From the way the random bisection
 do the rounding, we can derive the changed individual probabilities and
 the cumulative distribution function:  
 
@@ -392,17 +405,18 @@ The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a
 The cumulative distribution function is also accurate with rounding.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
 of getting a f <= f<sub>k</sub> by drawing a real number from
-the standard uniform distribution and rounding it to a float f.
+the standard uniform distribution and rounding it to a float.
 The differences of the distributions at 0.5 are
 
 without rounding
-
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  
 - P(f < 0.5) = 0.5    
+- P(f = 0.5) = 2<sup>-53</sup>  
 
 with rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-54</sup>  
 - P(f < 0.5) = 0.5 - 2<sup>-54</sup>  
+- P(f = 0.5) = 2<sup>-53.4</sup> 
 
 The equal to 0.5 includes also numbers > 0.5 and < 0.5, which rounds to 0.5.
 The functions Float64_64 and Float64_1024
@@ -430,12 +444,12 @@ For all unsigned integers urand > 0 they give the same f.
 The first method explicitly do the rounding and the random_real method
 leaves it to the CPU. 
 Setting the last bit to '1' by (u | 1) in random_real is essential. 
-This prevents the IEEE 754 "ties to even" rule rounding downwards.
+This prevents the IEEE 754 "ties to even" rule rounding downwards,
+if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
 The explicit rounding and exact computations make the first
 method clearly faster.
-
 
 
 #### Conclusions    

@@ -89,7 +89,7 @@ The concept of uniform distribution of floats in [0, 1) and drawing random numbe
 seems to be hard to find anywhere. 
 The "producing random floats" is mostly described as to conceptually
 compute a uniform real number in [0, 1) and then round it to a floating-point number.
-The complete uniform distribution of floats can be adjusted for "rounding
+The drawing random numbers from the complete uniform distribution of floats can be adjusted for "rounding
 a real number".
 
 
@@ -210,10 +210,8 @@ There are inevitably differences between a continous and a discrete distribution
  - P(r < 0.5) = 0.5 for standard uniform distribution          
  - P(r <= 0.5) = 0.5 for standard uniform distribution         
  - P(f < 0.5) = 0.5 for Float64_64               
-- P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64        
+-  P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64        
 
-The P(f <= 0.5) could be fixed to 0.5, but then we will get other problems,
-like losing 0 and 1 coming to the distribution.
 In any case, for all f<sub>k</sub> in the distribution
 - P(f <= f<sub>k</sub>) + P(f > f<sub>k</sub>) = 1 and
 - P(f < f<sub>k</sub>) + P(f >= f<sub>k</sub>) = 1
@@ -269,16 +267,14 @@ simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast under 3 ns function, because 99.95% of cases are handled by Float64_64.
 A specific function for 128 bits seems to be not simpler or faster.    
+Package prng function Float64_1024R is Float64_1024 modified by rounding.
 
 An other implementation of a full accuracy random float function _Random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
-The main difference to Float64_1024 is how
-Random_real.c rounds a random uint64 value to a float64 in the final phase. 
-Random_real.c uses float64(u | 1) / (1 << 64) and Float64_1024
-float64(u >> 11) / (1 << 53), where u is an uint64 starting with a '1' bit. 
+The function is equivalent to Float64_1024R.
 At the end of the next section Random_real.c is compared to the random bisecting.
 A Go implementation, function Float64RandomReal, is in the package prng xoro.go file. 
-RandomReal is modified to faster Go code, but Float64_1024 is still over 2.5 x faster, 
+RandomReal is modified to faster Go code, but Float64_1024R is still ~2.7 x faster, 
 mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
 #### Random bisecting
@@ -337,9 +333,9 @@ also partial implementations within the intervals above.
 
 Float64Bisect can be modified to apply "rounding". Instead of finally always selecting 
 the smaller float, it takes the next bit and if it is a '1', selects the bigger one. 
-Float64Bisect with rounding returns the same float as Random_real.c. 
+Float64Bisect with rounding returns the same float as random_real.c. 
 This is based on simulations by wide range of random bit streams.
-Random_real.c implements the random bisecting with rounding algoritm.
+Function random_real.c implements the random bisecting with rounding algoritm.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
 The other way around, Float64Bisect with rounding implements the real number to float
@@ -397,7 +393,7 @@ The cumulative distribution function is also accurate with rounding.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
 of getting a f <= f<sub>k</sub> by drawing a real number from
 the standard uniform distribution and rounding it to a float f.
-The difference of the distributions at 0.5 is
+The differences of the distributions at 0.5 are
 
 without rounding
 
@@ -408,9 +404,8 @@ with rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-54</sup>  
 - P(f < 0.5) = 0.5 - 2<sup>-54</sup>  
 
-The equal to 0.5 includes also numbers > 0.5, that rounds to 0.5.
-This is a property of these discrete uniform distributions and cannot
-be easily fixed to be anything else. The functions Float64_64 and Float64_1024
+The equal to 0.5 includes also numbers > 0.5 and < 0.5, which rounds to 0.5.
+The functions Float64_64 and Float64_1024
 can be modified for rounding very simply. The modification for Float64_64
 is below.
 The zeros is the number of leading zeros in urand.
@@ -421,7 +416,7 @@ The zeros is the number of leading zeros in urand.
     by 
     f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Package prng
     or 
-    f := float64((urand << zeros) | 1) / (1<<64)  // Random_real.c                                          
+    f := float64((urand << zeros) | 1) / (1<<64)              // random_real.c                                          
 ```
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
@@ -432,9 +427,9 @@ less than 20%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method explicitly do the rounding and the Random_real method
+The first method explicitly do the rounding and the random_real method
 leaves it to the CPU. 
-Setting the last bit to '1' by (u | 1) in Random_real is essential. 
+Setting the last bit to '1' by (u | 1) in random_real is essential. 
 This prevents the IEEE 754 "ties to even" rule rounding downwards.
 Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
@@ -452,7 +447,7 @@ of real numbers.
 However, the difference of rounding or not, 
 is so small that it's hard to see 
 it affecting anything. The cost of rounding is also small, but
-handling the 1 is a nuisance. The first and bigger choice is 
+handling the 1 (in program code) is a cosmetic nuisance. The first and bigger choice is 
 between even and uneven distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
 Otherwise it is just simpler to use the complete uniform distribution of floats.

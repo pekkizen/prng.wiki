@@ -12,11 +12,12 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-0. The concept of unevenly spaced uniform discrete distribution in [0, 1).
+1. The concept of unevenly spaced uniform discrete distribution in [0, 1).
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
-4. A set of fast functions, which partly or fully implements the random bisection method.
+4. The effect of rounding in probabilities and distributions.
+5. A set of fast functions, which partly or fully implements the random bisection method.
 
 This article is not organized well.
 
@@ -83,13 +84,12 @@ The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
  _**The complete uniform distribution of floats in [0, 1)**_
-can be defined as distribution, where every float f<sub>k</sub> in [0, 1)
-is included and has the probability  ULP(f<sub>k</sub>). 
+can be defined as distribution, where every float f in [0, 1)
+is included and has the probability  ULP(f). 
 The connection to the continuous standard uniform distribution is (simplified):
 A random number from the continuous standard uniform
-distribution has the probability ULP(f<sub>k</sub>) to be 
-within distance ULP(f<sub>k</sub>)/2 of f<sub>k</sub>
-from where it gets rounded to f<sub>k</sub>. 
+distribution has the probability ULP(f) to be 
+within distance ULP(f)/2 of f from where it gets rounded to f. 
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
@@ -221,8 +221,8 @@ The single float point probability is
 
 
 There are inevitably differences between a continous and a discrete distribution, eg.
- - P(r < 0.5) = 0.5 for standard uniform distribution          
- - P(r <= 0.5) = 0.5 for standard uniform distribution         
+ - P(x < 0.5) = 0.5 for standard uniform distribution          
+ - P(x <= 0.5) = 0.5 for standard uniform distribution         
  - P(f < 0.5) = 0.5 for Float64_64               
 -  P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64        
 
@@ -239,7 +239,8 @@ and the rest 0.025% has an even spacing of 2<sup>-64</sup>.
 The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>) has been criticized.
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 
-bits.LeadingZeros64 is a fast intrinsic function (amd64) and it makes Float64_64 a real choice with 
+The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
+and it makes Float64_64 a real choice with 
 2.7 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
 version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
 times slower than 53-bit divide, but it has 6.5 times more floats to give.
@@ -281,15 +282,15 @@ simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast under 3 ns function, because 99.95% of cases are handled by Float64_64.
 A specific function for 128 bits seems to be not simpler or faster.    
-Package prng function Float64_1024R is Float64_1024 modified by rounding.
+Package prng function Float64_1024R is Float64_1024 modified to rounding.
 
 An other implementation of a full accuracy random float function _Random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
 The function is equivalent to Float64_1024R.
 At the end of the next section Random_real.c is compared to the random bisection.
 A Go implementation, function Float64RandomReal, is in the package prng xoro.go file. 
-RandomReal is modified to faster Go code, but Float64_1024R is still ~2.7 x faster, 
-mainly because RandomReal needs a second random uint64 already for a single leading zero.
+Float64RandomReal is modified to faster Go code, but Float64_1024R is still ~2.7 x faster, 
+mainly because Float64RandomReal needs a second random uint64 already for a single leading zero.
 
 #### Random bisection
 We can draw an any length finite approximation of a real number from the standard 
@@ -339,8 +340,8 @@ func Float64Bisect(round bool) float64 {
                 if b == 63 {
                     u = x.Uint64()
                 }
-                if u & (1<<63) != 0 {          // '1' bit -> round up
-                    return right								
+                if u & (1<<63) != 0 {          
+                    return right                // '1' bit -> round up								
                 } 
                 return left
             }
@@ -349,7 +350,8 @@ func Float64Bisect(round bool) float64 {
 }
 ```
 Float64Bisect can return every float in [0, 1),
-eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
+eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.    
+
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
@@ -371,7 +373,7 @@ which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
 As an algorithm this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisects and finally finds its own search key as the significant
-bits of the float found. The random bisection is too slow for use as a general 
+bits of the float found. The random bisection is slow (250 ns) for use as a general 
 random number generator, but useful in testing other generators distributions.
 
 
@@ -418,7 +420,7 @@ The cumulative distribution function is also accurate with rounding.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
 of getting a f <= f<sub>k</sub> by drawing a real number from
 the standard uniform distribution and rounding it to a float.
-The differences of the distributions at 0.5 are
+The distributions at 0.5 are
 
 without rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  
@@ -446,14 +448,14 @@ The zeros is the number of leading zeros in urand.
 ```
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
-This takes number 1 to the distribution with the probability 2<sup>-54</sup>.
+This brings 1 to the distribution with the probability 2<sup>-54</sup>.
 Package prng functions Float64_64R and Float64_1024R use resampling,
 if the 1 happens. Rounding and resampling slow down these function
 less than 20%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method explicitly do the rounding and the random_real method
+The first method do the rounding  explicitly and the random_real method
 leaves it to the CPU. 
 Setting the last bit to '1' by (u | 1) in random_real is essential. 
 This prevents the IEEE 754 "ties to even" rule rounding downwards,
@@ -484,4 +486,4 @@ the complete uniform distribution of floats is an exactly
 defined process, which don't need these concepts. The random stream can
 be interpreted as a binary decimal number, but this not necessary.
 
-Claims and numbers in this text have still to be checked and tested.
+Claims and numbers in this article have still to be checked and tested.

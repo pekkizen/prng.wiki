@@ -12,14 +12,14 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-1. The concept of unevenly spaced uniform discrete distribution in [0, 1).
+1. The necessary condition for a discrete distribution to approximate the standard uniform distribution in [0, 1).
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
 4. The effect of rounding in probabilities and distributions.
 5. A set of fast functions, which partly or fully implements the random bisection method.
 
-This article is not organized well.
+This article is organized as ... not well.
 
 The term _float_ is used for both general floating-point number and 
 the 64-bit [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754) 
@@ -43,39 +43,31 @@ by its _cumulative distribution function (CDF)_
 
 This distribution is called the _standard uniform distribution_. In a continuos 
 uniform distribution a random variable has the same probability 
-within all subintervals of the same size. _Standard uniform distribution_
-is also used for discrete uniform distributions in [0, 1). 
+within all subintervals of the same size. 
 
 Random numbers k = 1, 2, ... n, each with probability 1/n, can be mapped
 to a _discrete uniform distribution_ of random variables f<sub>k</sub> in [0, 1) by 
 
 - f<sub>k</sub> = (k-1) / n  &nbsp; &nbsp; &nbsp; f<sub>k</sub> = 0, 1, ... (n-1)/n.
 
-The random numbers f<sub>k</sub> have a CDF
-- F(f) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub> &nbsp; &nbsp; for k <= n and f<sub>n+1</sub> = 1
+The points f<sub>k</sub> have a CDF
+- F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub> &nbsp; &nbsp; for k <= n and f<sub>n+1</sub> = 1
 
 The probability of a single f<sub>k</sub> is
 - P(f = f<sub>k</sub>) = P(f <= f<sub>k</sub>) - P(f <= f<sub>k-1</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = 1/n 
  &nbsp; &nbsp; &nbsp; where P(f <= f<sub>0</sub>) = f<sub>1</sub> = 0
 
-The probability of f<sub>k</sub> is the same as its distance to the next number in the distribution.
-The distance is the space f<sub>k</sub> occupies from the unit interval.
+The probability of f<sub>k</sub> is the same as its distance to the next number.
+This distribution approximates the standard uniform distribution by
+stepwise cumulative distribution function of equal size steps.
+The distance = probability is the space f<sub>k</sub> occupies from the unit interval.
 This is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, eg. floating point numbers, this is
-a necessary condition for a distribution to be uniform. 
-**Every random number in a discrete uniform distribution in [0, 1) must have 
-a probability equal to the space it occupies in [0, 1)**
-- P(f = f<sub>k</sub>) = (f<sub>k+1</sub> - f<sub>k-1</sub>) / 2.
-
+a necessary condition. 
+**Every number in a proper discrete approximation of the standard uniform distribution must have 
+a probability equal to the space it occupies in [0, 1)**.     
 This condition doesn't depend on the spacing and [0, 1) can
 be divided to subintervals of different, even or uneven, spacings. 
-
-The discrete uniform distribution has a more limited definition in
-[Wikipedia](https://en.wikipedia.org/wiki/Discrete_uniform_distribution): _Discrete
-uniform distribution is a symmetric probability distribution wherein 
-a finite number of values are equally likely to be observed; every one of n 
-values has equal probability 1/n. Another way of saying "discrete uniform 
-distribution" would be "a known, finite number of outcomes equally likely to happen"._
 
 In measuring floating point number distances, the concept of
 [_ULP_](https://en.wikipedia.org/wiki/Unit_in_the_last_place)
@@ -86,7 +78,7 @@ Two adjacent floats differ only in the least significand bit.
 ULP is here used as a **property of a floating-point number**:
 - ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to next bigger adjacent float.    
 
-In floating-point rounding numbers within ULP(f)/2 from f are rounded to f.
+In floating-point rounding numbers within ULP(f) / 2 from f are rounded to f.
 For those interested in ULPs: 
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), where ULP is defined as a property of a real number.
 
@@ -107,6 +99,8 @@ The connection to the continuous standard uniform distribution is (simplified):
 A random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
 within distance ULP(f)/2 of f from where it gets rounded to f. 
+This distribution is a maximal dense
+approximation of the standard uniform distribution.
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
@@ -249,7 +243,8 @@ In any case, for all f<sub>k</sub> in the distribution
 
 In the Float64_64 distribution every float has a probability equal to the 
 space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is 
-an unevenly spaced discrete uniform distribution.
+approximation of the standard uniform distribution.
+
 
 This simple algorithm can produce every float (is complete) in 99.975% of the length of the unit interval 
 and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 

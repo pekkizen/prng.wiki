@@ -12,7 +12,7 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-1. A necessary condition for a discrete distribution to approximate the standard uniform distribution in [0, 1).
+1. A necessary condition for a discrete distribution to approximate the standard uniform distribution.
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
@@ -60,7 +60,7 @@ The probability of a single f<sub>k</sub> is
 The probability of f<sub>k</sub> is the same as its distance to the next number.
 This distribution approximates the standard uniform distribution by
 a stepwise cumulative distribution function of equal size steps.
-The distance = probability is the space f<sub>k</sub> occupies from the unit interval.
+The distance = probability is the space f<sub>k</sub> occupies in the unit interval.
 This is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, eg. floating point numbers, this is
 a necessary condition. 
@@ -92,15 +92,17 @@ exponent in the IEEE 754 representation.
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
- _**The complete uniform distribution of floats in [0, 1)**_
+ _**The complete uniform distribution of floating-point numbers in [0, 1)**_
 can be defined as distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
+By a strick definition the distribution is not uniform, because of uneven spacing
+and unequal probabilities, but **in the floating-point number system
+the distribution is the equivalent to the real number system standard uniform distribution**.
+
 The connection to the continuous standard uniform distribution is (simplified):
 A random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
 within distance ULP(f)/2 of f from where it gets rounded to f. 
-This distribution is a maximal dense floating-point
-approximation of the standard uniform distribution.
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
@@ -113,7 +115,6 @@ The "producing random floats" is mostly described as to conceptually
 compute a uniform real number in [0, 1) and then round it to a floating-point number.
 The drawing random numbers from the complete uniform distribution of floats can be adjusted for "rounding
 a real number".
-
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
@@ -132,7 +133,6 @@ generates _uniformly-distributed pseudo-random floating-point values in the rang
 and chooses _floating-point values in the range such that the
 probability that a given value is chosen is proportional to the distance between
 it and its two neighbors,_ but don't explain why to choose this way. 
-
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 has a case study of implementations in software, which
@@ -230,7 +230,6 @@ The single float point probability is
 - Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
 - Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
 
-
 There are inevitably differences between a continous and a discrete distribution, eg.
  - P(x < 0.5) = 0.5 for standard uniform distribution          
  - P(x <= 0.5) = 0.5 for standard uniform distribution         
@@ -244,7 +243,6 @@ In any case, for all f<sub>k</sub> in the distribution
 In the Float64_64 distribution every float has a probability equal to the 
 space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is 
 approximation of the standard uniform distribution.
-
 
 This simple algorithm can produce every float (is complete) in 99.975% of the length of the unit interval 
 and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 
@@ -385,7 +383,6 @@ As an algorithm this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisects and finally finds its own search key as the significand
 bits of the float found. The random bisection is slow (250 ns) for use as a general 
 random number generator, but useful in testing other generators distributions.
-
 
 #### The effect of rounding
 

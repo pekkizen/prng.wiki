@@ -33,8 +33,8 @@ of the original functions is github.com/pekkizen/prng.
 ### The uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
-If every float is given a same probability, the distribution is not uniform
-by any useful definition.  The distribution normally wanted is a floating point
+If every float is given a same probability, the distribution is uniform by definition,
+but quite useless.  The distribution normally wanted is a floating point
 approximation of the  _continuous uniform distribution_ of real random numbers r in [0, 1).
 This can be defined
 by its _cumulative distribution function (CDF)_
@@ -261,6 +261,7 @@ and it makes Float64_64 a real choice with
 2.7 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
 version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
 times slower than the 53-bit divide, but it has 6.5 times more floats to give.
+Package prng has function Float64_64R, which is Float64_64 modified to rounding.
 
 Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all the normal floats in [0, 1).
@@ -283,7 +284,7 @@ func Float64_1024() float64 {
     return  f / (pow * float64(uint64(1 << zeros))) // divide by 2^all_zeros
 }
 ```
-The outcome float distribution covers 99.988% of all the floats in [0, 1). 
+The Float64_1024 outcome distribution covers 99.988% of all the floats in [0, 1). 
 The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754 
 subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
 which Float64_1024 misses from the full range of floats in [0, 1).
@@ -298,7 +299,7 @@ simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled by Float64_64.
 A specific function for 128 bits seems to be not simpler or faster.    
-Package prng function Float64_1024R is Float64_1024 modified to rounding.
+Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
 
 An other implementation of a full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
@@ -328,8 +329,9 @@ random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence eg. 0.0110... in [0, 1).
 Float64Bisect encodes this to a float64 by selecting the right half of the interval
 with a '1' bit and the left half with a '0' bit. Float64Bisect implements also
-optional rounding of the binary desimal number at the final step.
-Without rounding from two adjacent floats, the smaller is selected, which
+optional rounding of the binary desimal number at the final step, when
+one of two adjacent floats must be selected.
+Without rounding the smaller float is always selected, which
 ensures, that we never get a 1. With rounding the bigger one is selected,
 if the next incoming bit is '1'. This brings 1 to the distribution.
 
@@ -341,12 +343,12 @@ func Float64Bisect(round bool) float64 {
         u := Uint64()
         for b := 0; b < 64; b++ {
             
-            if u & (1<<63) != 0 {
+            if u & (1<<63) != 0 {         // take the leftmost bit of u
                 left = mean               // '1' bit -> take the right half, big numbers					
             } else {
                 right = mean              // '0' bit -> take the left half, small numbers					
             }
-            u <<= 1
+            u <<= 1                       // shift u one bit to the left
             mean = (left + right) / 2
             if mean == left || mean == right { // right - left = 1 ULP
                 if !round {
@@ -371,11 +373,10 @@ In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Flo
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
 **Functions Float64_64 and Float64_1024 are implementations of the random bisection algoritm**. 
-They are only much more efficient software implementations than Float64Bisect, but
+They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
 Float64Bisect with rounding returns the same float as random_real.c. 
-This is based on simulations by wide range of random bit streams.
 So, function random_real.c implements the random bisection with rounding algoritm.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
@@ -394,7 +395,8 @@ random number generator, but useful in testing other generators distributions.
 #### The effect of rounding
 
 In the random bisection the rounding gives every second time one ULP bigger float
-and shifts the whole distribution 0.5 ULPs forward. From the way the random bisection
+and shifts the whole distribution 0.5 ULPs forward. 
+From the way the random bisection
 do the rounding, we can derive the changed individual probabilities and
 the cumulative distribution function:  
 
@@ -476,6 +478,10 @@ Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
 The explicit rounding and exact computations make the first
 method faster.
+
+Functions random_real and
+Float64_1024R returns the same floats as random bisection with rounding and
+share the 
 
 
 #### Conclusions    

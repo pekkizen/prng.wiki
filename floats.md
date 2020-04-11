@@ -12,7 +12,7 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-1. The necessary condition for a discrete distribution to approximate the standard uniform distribution in [0, 1).
+1. A necessary condition for a discrete distribution to approximate the standard uniform distribution in [0, 1).
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
@@ -59,7 +59,7 @@ The probability of a single f<sub>k</sub> is
 
 The probability of f<sub>k</sub> is the same as its distance to the next number.
 This distribution approximates the standard uniform distribution by
-stepwise cumulative distribution function of equal size steps.
+a stepwise cumulative distribution function of equal size steps.
 The distance = probability is the space f<sub>k</sub> occupies from the unit interval.
 This is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, eg. floating point numbers, this is
@@ -99,7 +99,7 @@ The connection to the continuous standard uniform distribution is (simplified):
 A random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
 within distance ULP(f)/2 of f from where it gets rounded to f. 
-This distribution is a maximal dense
+This distribution is a maximal dense floating-point
 approximation of the standard uniform distribution.
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 

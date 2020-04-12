@@ -12,10 +12,11 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-0. A necessary condition for an unevenly spaced discrete distribution to approximate the standard uniform distribution.
+1. How to approximate the standard uniform distribution by an unevenly spaced discrete distribution.
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".
+4. Three different rounding algorithms producing the same result.
 4. The effect of rounding in probabilities and distributions.
 5. A set of fast functions, which partly or fully implements the random bisection method.
 

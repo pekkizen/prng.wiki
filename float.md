@@ -13,12 +13,13 @@ the copyright notice is preserved and a reference to this article is  given.
 This article presents,
 
 1. How to approximate the standard uniform distribution by an unevenly spaced discrete distribution.
-1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
-2. The method of random bisection to draw random numbers from this distribution.
-3. The modification of the random bisection method for rounding "real numbers".
-4. Three different rounding algorithms producing the same result.
-4. The effect of rounding in probabilities and distributions.
-5. A set of fast functions, which partly or fully implements the random bisection method.
+2. The concept of complete uniform distribution of floating-point numbers in [0, 1).
+3. The method of random bisection to draw random numbers from the distribution 2.
+4. The modification of the random bisection method for rounding "real numbers".
+5. Three different rounding algorithms producing the same result.
+6. The effect of rounding in probabilities and distributions.
+7. The relation between the distribution 2. and the standard uniform distribution 
+8. A set of fast functions, which partly or fully implements the random bisection method.
 
 This article is not organized well.
 
@@ -63,8 +64,8 @@ The distance = probability is the space f<sub>k</sub> occupies in the unit inter
 This is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, eg. floating point numbers, this is
 a necessary condition. 
-**Every number in a proper discrete approximation of the standard uniform distribution must have 
-a probability equal to the space it occupies in [0, 1)**.     
+_**Every number in a proper discrete approximation of the standard uniform distribution must have 
+a probability equal to the space it occupies in [0, 1)**._ 
 This condition doesn't depend on the spacing and [0, 1) can
 be divided to subintervals of different, even or uneven, spacings. 
 
@@ -103,7 +104,7 @@ equivalent to the standard uniform distribution of real numbers.
 However, by most definitions this discrete distribution is not uniform,
 because of uneven spacing and unequal probabilities.
 
-The connection to the continuous standard uniform distribution is:
+The relation to the continuous standard uniform distribution is:
 A real random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
 within interval [f, f + ULP(f)], from where it gets rounded down to f. 
@@ -364,16 +365,16 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
-**Functions Float64_64 and Float64_1024 are implementations of the random bisection algoritm**. 
+_**Functions Float64_64 and Float64_1024 are implementations of the random bisection algoritm**_. 
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
 Float64Bisect with rounding returns the same float as random_real.c. 
-So, function random_real.c implements the random bisection with rounding algoritm.
+So, _**function random_real.c implements the random bisection with rounding algoritm**_.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
 The other way around, Float64Bisect with rounding implements the real number to float
-process described by Campbell.  
+process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).  
 
 The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
@@ -439,9 +440,13 @@ In this regard, the model of
 having a high precision represetation of a real random number and then
 most accurately round it to the nearest float, is useless.
 The value of the float matters and that the value is given with a right probability.
-If the value is got by rounding or truncating, don't matter.
-It is simpler just draw a number from the complete uniform distribution of floats,
-i.e. use the perfect random float generator's truncate mode.
+If the value is got by rounding or truncating, don't matter.    
+
+The relation between the complete uniform distribution of floats 
+and the standard uniform distribution can be rephrased:
+_**Drawing a float from the complete uniform distribution of floats and
+getting a float by the perfect random float generator's truncate mode
+are equivalent operations.**_
 
 The distributions at 0.5 are, without rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  

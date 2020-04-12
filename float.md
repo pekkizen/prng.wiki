@@ -74,10 +74,10 @@ is generally used.
 An ULP means a _unit of least precision_ or a _unit in the last place_. 
 The gap between two adjacent floats is 1 ULP. 
 Two adjacent floats differ only in the least significand bit.     
-ULP is here used as a **property of a floating-point number**:
+ULP is in this article used as a **property of a floating-point number**:
 - ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to next bigger adjacent float.    
 
-In floating-point rounding numbers within ULP(f) / 2 from f are rounded to f.
+In floating-point rounding, numbers within ULP(f) / 2 from f are rounded to f.
 For those interested in ULPs: 
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), where ULP is defined as a property of a real number.
 
@@ -91,24 +91,28 @@ exponent in the IEEE 754 representation.
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
+The distribution of the floats in [0, 1) transforms into a statistical distribution by assigning a
+probability to every float.       
  _**The complete uniform distribution of floating-point numbers in [0, 1)**_
-can be defined as a distribution, where every float f in [0, 1)
+is defined as a distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
 The distribution consists of 1023 linked evenly spaced discrete uniform
 distributions.
 The distribution can be regarded as the  floating-point number system
 equivalent to the standard uniform distribution of real numbers.
+However, by most definitions this discrete distribution is not uniform,
+because of uneven spacing and unequal probabilities.
 
 The connection to the continuous standard uniform distribution is (simplified):
-A random number from the continuous standard uniform
+A real random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
-within distance ULP(f)  /2 of f, from where it gets rounded to f. 
+within distance ULP(f) / 2 of f, from where it gets rounded to f. 
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
 Here is a kind of point of view shift: drawing numbers from
 a uniform distribution of floats vs. computing floats 
-with a standard uniform distribution. 
+with the standard uniform distribution. 
 The concept of uniform distribution of floats in [0, 1) and drawing random numbers from it,
 seems to be hard to find anywhere. 
 The "producing random floats" is mostly described as to somehow
@@ -151,7 +155,7 @@ float probabilities so, that the resulting distribution implements the
 uneven discrete uniform distribution condition.
 
 Almost always random floats are made by dividing a random integer by another integer.
-Selecting the integer sizes varies, but for 64-bit numbers a simple and working formula is
+Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and working formula is
 ```Go
     n = Uint64() >> 11
     f = float64(n) / (1 << 53)  
@@ -184,10 +188,9 @@ decimal with an implicit '1' bit as the whole part: 1.n is a number in
 The formula for f is equivalent to 52-bit divide f = float64(n) / (1 << 52) and
 gives only every second float compared to the 53-bit divide. 
 On the test setup the explicit method is not faster. 
-The compiler and CPU handle the division by power of two (1 << 53) as a single
-CPU cycle operation, faster than a general division. The division by (1 << 53) takes the same time 
-as the multiplication by the constant 1.0 / (1 << 53), which gives the same result.
-Is the same operation?
+The division by power of two (1 << 53) is a fast operation, which
+takes the same time as the multiplication by the constant 1.0 / (1 << 53), 
+which gives the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros. 
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
@@ -416,8 +419,9 @@ At these points f<sub>k</sub>
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>) / 4 + ULP(f<sub>k</sub> / 2 = 3/4 x ULP(f<sub>k</sub>)
 
 The rounding takes 1/4 of the probability from these points and the sum of the taken
-probability is carried up and given to the number 1. 
-Which is unfair and we don't like the number 1.
+probability is carried up and given to the number 1.
+Which is unfair and we don't like the number 1, which fortunately
+gets only half of the probability compared to the nearest neighbour.
 The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
@@ -447,7 +451,7 @@ is below. The zeros is the number of leading zeros in urand.
     by 
     f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Package prng
     or 
-    f := float64((urand << zeros) | 1) / (1<<64)              // random_real.c                                          
+    f := float64((urand << zeros) | 1) / (1<<64)              // random_real.c                                   
 ```
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
@@ -458,7 +462,8 @@ less than 20%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method do the rounding explicitly and the random_real method
+The first method do the rounding explicitly and the random_real method,
+ [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
 leaves it to the CPU. 
 Setting the last bit to '1' by (u | 1) in random_real is essential. 
 This prevents the IEEE 754 "ties to even" rule rounding downwards,
@@ -466,20 +471,32 @@ if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
 The explicit rounding and exact computations make the first
-method faster.
+method clearly faster.
 
 #### Conclusions    
 
 The complete uniform distribution of floats, adjusted by rounding,
 is the most accurate floating point approximation of 
 the standard uniform distribution  of real numbers. 
-However, the difference of rounding or not, 
-is so small that it's hard to see 
-it affecting anything. The cost of rounding is also small, but
-handling the 1 (in program code) is a cosmetic nuisance. The first and bigger choice is 
-between even and uneven distributions. 
+However, the difference to the non rounding,  is so small that it's hard to see 
+it affecting anything, unless the 1 is wanted to the distribution.
+
+The cost of rounding is also small, but
+handling the 1 is nuisance, if it is not wanted. 
+The first and bigger choice is between an evenly spaced distribution by fast divide methods 
+and unevenly spaced distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
 Otherwise it is just simpler to use the unadjusted complete uniform distribution of floats.
+If the 1 is especially wanted to the distribution, the rounding is the way to do it.
+
+Float64_64 is a small and fast function, a simple extension of the 53-bit
+divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 
+99.975% of the length of the unit interval 
+and near zero it has 2048 x denser distribution than the 53-bit divide.
+Float64_64 is a good choice especially, if the accuracy of small numbers is an issue.
+Float64_64 has also ~equally fast rounding version, if the 1 is wanted in.
+
+
 
 The concept of rounding is based on a concept of having a number to round.
 Using a random bit stream to draw numbers from 

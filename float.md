@@ -25,7 +25,7 @@ This article is not organized well.
 The term _float_ is used for both general floating-point number and 
 the 64-bit [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754) 
 floating point number, which is also referenced by _float64_.
-A random source of 64-bit unsigned integers by the function Uint64() is
+A random source of 64 bits unsigned integers by the function Uint64() is
 assumed. The functions presented are in Go language. The package prng
 of the original functions is github.com/pekkizen/prng.
 
@@ -92,7 +92,7 @@ The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
 The distribution of the floats in [0, 1) transforms into a statistical distribution by assigning a
-probability to every float.       
+probability to every float. 
  _**The complete uniform distribution of floating-point numbers in [0, 1)**_
 is defined as a distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
@@ -103,10 +103,11 @@ equivalent to the standard uniform distribution of real numbers.
 However, by most definitions this discrete distribution is not uniform,
 because of uneven spacing and unequal probabilities.
 
-The connection to the continuous standard uniform distribution is (simplified):
+The connection to the continuous standard uniform distribution is:
 A real random number from the continuous standard uniform
 distribution has the probability ULP(f) to be 
-within distance ULP(f) / 2 of f, from where it gets rounded to f. 
+within interval [f, f + ULP(f)], from where it gets rounded down to f. 
+
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
@@ -384,10 +385,13 @@ random number generator, but useful in testing other generators distributions.
 
 #### The effect of rounding
 
-The different rounding methods in the random bisection, random_real and Float64_1024R
-produce same numbers and probability distributions.
-The rounding gives every second time one ULP bigger float
-and shifts the whole distribution 0.5 ULPs forward. 
+**The perfect random float generator** is a 
+generator, which draws real numbers from the standard uniform distribution 
+and delivers them through a real number to float converter. 
+The converter has the two modes: round to the nearest and truncate down.
+
+The three different rounding methods in the random bisection, random_real and Float64_1024R
+produce the same numbers and probability distributions.
 From the way the random bisection
 do the rounding, it is easy to derive the changed individual probabilities and
 the cumulative distribution function:  
@@ -401,12 +405,10 @@ with rounding
 - P(f <= f<sub>k</sub>) = &nbsp;f<sub>k</sub> + ULP(f<sub>k</sub>) / 2
 
 The change in the probabilities make sense.
-The probability of f<sub>k</sub> is now the area around it, not after it, 
-and it is now the interval within from
-a real random or any number gets rounded to float f<sub>k</sub>. 
+The probability of f<sub>k</sub> is now the area around it, not after it.
 The probability is the same as the probability of getting a f = f<sub>k</sub> 
-by drawing a real number from
-the standard uniform distribution and then rounding it to a float.
+by the perfect random float generator's round mode.
+
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
 where the number of leading zeros change in the the random bit stream. 
@@ -425,10 +427,23 @@ gets only half of the probability compared to the nearest neighbour.
 The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
-The cumulative distribution function is also accurate with rounding.
+The cumulative distribution function shifted 0.5 ULPs forward.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
-of getting a f <= f<sub>k</sub> by drawing a real number from
-the standard uniform distribution and rounding it to a float.
+of getting a f <= f<sub>k</sub> by the perfect random float generator's round mode.
+
+But,    
+to round a real random number to the nearest float or to round
+it to the next smaller float, doesn't change the probabilities of the floats, 
+except for those very few border floats. 
+This is the difference of the  perfect random float generator's round and truncate modes.
+In this regard, the model of
+having a high precision represetation of a real random number and then
+most accurately round it to the nearest float, is useless.
+The value of the float matters and that the value is given with a right probability.
+If the value is got by rounding or truncating, don't matter.
+It is simpler just draw a number from the complete uniform distribution of floats,
+i.e. use the perfect random float generator's truncate mode.
+
 The distributions at 0.5 are
 
 without rounding
@@ -462,7 +477,7 @@ less than 20%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method do the rounding explicitly and the random_real method,
+The first method does the rounding explicitly and the random_real method,
  [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
 leaves it to the CPU. 
 Setting the last bit to '1' by (u | 1) in random_real is essential. 
@@ -476,10 +491,11 @@ method clearly faster.
 #### Conclusions    
 
 The complete uniform distribution of floats, adjusted by rounding,
-is the most accurate floating point approximation of 
+is the most accurate floating-point approximation of 
 the standard uniform distribution  of real numbers. 
-However, the difference to the non rounding,  is so small that it's hard to see 
-it affecting anything, unless the 1 is wanted to the distribution.
+However, the difference to the non rounding,  is so tiny that it's hard to see 
+it is affecting anything, else but bringing the 1 into the distribution.
+
 
 The cost of rounding is also small, but
 handling the 1 is nuisance, if it is not wanted. 
@@ -487,7 +503,7 @@ The first and bigger choice is between an evenly spaced distribution by fast div
 and unevenly spaced distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
 Otherwise it is just simpler to use the unadjusted complete uniform distribution of floats.
-If the 1 is especially wanted to the distribution, the rounding is the way to do it.
+If the 1 is especially wanted into the distribution, the rounding is the way to do it.
 
 Float64_64 is a small and fast function, a simple extension of the 53-bit
 divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 
@@ -495,13 +511,5 @@ divide method. At the cost of extra ~1.3 ns in execution time, it can return eve
 and near zero it has 2048 x denser distribution than the 53-bit divide.
 Float64_64 is a good choice especially, if the accuracy of small numbers is an issue.
 Float64_64 has also ~equally fast rounding version, if the 1 is wanted in.
-
-
-
-The concept of rounding is based on a concept of having a number to round.
-Using a random bit stream to draw numbers from 
-the complete uniform distribution of floats is an exactly
-defined process, which don't need these concepts. The random stream can
-be interpreted as a binary decimal number, but this not necessary.
 
 Claims and numbers in this article have still to be checked and tested.

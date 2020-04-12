@@ -12,7 +12,7 @@ the copyright notice is preserved and a reference to this article is  given.
 
 This article presents,
 
-0. A necessary condition for an uneven discrete distribution to approximate the standard uniform distribution.
+0. A necessary condition for an unevenly spaced discrete distribution to approximate the standard uniform distribution.
 1. The concept of complete uniform distribution of floating-point numbers in [0, 1).
 2. The method of random bisection to draw random numbers from this distribution.
 3. The modification of the random bisection method for rounding "real numbers".

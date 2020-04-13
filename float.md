@@ -389,7 +389,7 @@ random number generator, but useful in testing other generators distributions.
 _**The perfect random float generator**_ is a 
 generator, which draws real numbers from the standard uniform distribution 
 and delivers them through a real number to float converter. 
-The converter has the two modes: round to the nearest and truncate down.
+The converter has two modes: round to the nearest and truncate down.
 
 The three different rounding methods in the random bisection, random_real and Float64_1024R
 produce the same numbers and probability distributions.
@@ -438,7 +438,7 @@ except for those very few border floats.
 This is the difference of the  perfect random float generator's round and truncate modes.
 In this regard, the model of
 having a high precision represetation of a real random number and then
-most accurately round it to the nearest float, is useless.
+most accurately round it to the nearest float, is not needed.
 The value of the float matters and that the value is given with a right probability.
 If the value is got by rounding or truncating, don't matter.    
 
@@ -446,7 +446,7 @@ The relation between the complete uniform distribution of floats
 and the standard uniform distribution can be rephrased:
 _**Drawing a float from the complete uniform distribution of floats and
 getting a float by the perfect random float generator's truncate mode
-are equivalent operations.**_
+are equivalent operations.**_ The same holds for the rounding modes.
 
 The distributions at 0.5 are, without rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  
@@ -494,26 +494,25 @@ method clearly faster.
 
 #### Conclusions    
 
-The complete uniform distribution of floats, adjusted by rounding,
+The complete uniform distribution of floats 
 is the most accurate floating-point approximation of 
-the standard uniform distribution  of real numbers. 
-However, the difference to the non rounding,  is so tiny that it's hard to see 
-it is affecting anything, else but bringing the 1 into the distribution.
+the standard uniform distribution  of real numbers, with and without rounding. 
+The difference between rounding and non rounding,  are so tiny that it's hard to see 
+that rounding is affecting anything, else but it brings the 1 into the distribution.
 
-
-The cost of rounding is also small, but
+The cost of rounding is small, but
 handling the 1 is nuisance, if it is not wanted. 
 The first and bigger choice is between an evenly spaced distribution by fast divide methods 
 and unevenly spaced distributions. 
 The benefits of rounding should be some way justified by some use scenarios.
-Otherwise it is just simpler to use the unadjusted complete uniform distribution of floats.
-If the 1 is especially wanted into the distribution, the rounding is the way to do it.
+Otherwise it is just simpler not to use it.
+If the 1 is especially wanted into the distribution, rounding is a simple way to do it.
+Using rounding and resampling the 1 out of the distribution is bad idea.
 
 Float64_64 is a small and fast function, a simple extension of the 53-bit
 divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 
 99.975% of the length of the unit interval 
 and near zero it has 2048 x denser distribution than the 53-bit divide.
-Float64_64 is a good choice especially, if the accuracy of small numbers is an issue.
-Float64_64 has also ~equally fast rounding version, if the 1 is wanted in.
+Float64_64 has also very slightly slower rounding version, if the 1 is wanted in.
 
 Claims and numbers in this article have still to be checked and tested.

@@ -8,17 +8,19 @@ the copyright notice is preserved and a reference to this article is  given.
 
 ## Generating uniform random floating-point numbers
 
+  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish, they are better safe in thick shoals._
+
 ### Introduction
 
 This article presents,
 
 1. How to approximate the standard uniform distribution by an unevenly spaced discrete distribution.
-2. The concept of complete uniform distribution of floating-point numbers in [0, 1).
+2. The concept of the complete uniform distribution of floating-point numbers in [0, 1).
+2. The concept of the perfect random float generator.
 3. The method of random bisection to draw random numbers from the distribution 2.
 4. The modification of the random bisection method for rounding "real numbers".
 5. Three different rounding algorithms producing the same result.
 6. The effect of rounding in probabilities and distributions.
-7. The relation between the distribution 2. and the standard uniform distribution 
 8. A set of fast functions, which partly or fully implements the random bisection method.
 
 This article is not organized well.
@@ -92,22 +94,29 @@ exponent in the IEEE 754 representation.
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
-The distribution of the floats in [0, 1) transforms into a statistical distribution by assigning a
-probability to every float. 
+
+_**The perfect random float generator**_ is defined as a 
+generator, which draws real numbers from the standard uniform distribution 
+and delivers them through a real number to float converter. 
+The converter has two selectable modes: round to the nearest and truncate down.
+Rounding up would lose zero, which is no option. The truncate down mode
+loses the 1, which mostly is wanted.
+This is the best random float generator we ever could have. The round and 
+truncate modes can be argued. 
+
  _**The complete uniform distribution of floating-point numbers in [0, 1)**_
 is defined as a distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
 The distribution consists of 1023 linked evenly spaced discrete uniform
-distributions.
-The distribution can be regarded as the  floating-point number system
-equivalent to the standard uniform distribution of real numbers.
-However, by most definitions this discrete distribution is not uniform,
-because of uneven spacing and unequal probabilities.
+distributions. The CDF and point probability are 
+- P(f <= f<sub>k</sub>) = f<sub>k</sub> + ULP(f<sub>k</sub>) 
+- P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)     
 
-The relation to the continuous standard uniform distribution is:
-A real random number from the continuous standard uniform
-distribution has the probability ULP(f) to be 
-within interval [f, f + ULP(f)], from where it gets rounded down to f. 
+The distribution implements the perfect random float generator in the truncate mode
+and it is the maximal accurate floating-point approximation of 
+the standard uniform distribution.
+However, by most definitions this discrete distribution is not uniform,
+because of uneven spacing and unequal probabilities. 
 
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
@@ -117,10 +126,8 @@ a uniform distribution of floats vs. computing floats
 with the standard uniform distribution. 
 The concept of uniform distribution of floats in [0, 1) and drawing random numbers from it,
 seems to be hard to find anywhere. 
-The "producing random floats" is mostly described as to somehow
-compute a uniform real number in [0, 1) and then round it to a floating-point number.
-The drawing random numbers from the complete uniform distribution of floats can be adjusted for "rounding
-a real number".
+The drawing random numbers from this distribution can be adjusted for 
+rounding, i.e. to implement  the perfect random float generator in the round to nearest mode.
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
@@ -151,10 +158,9 @@ Go Float64 doesn't return a strictly uniformly distributed number.
 ### Functions for a uniformly distributed float64 in [0, 1)
 
 Generally, library random functions use a discrete uniform distribution of evenly spaced 
-float values in [0, 1). The maximum number of floats is 2<sup>53</sup> with
-spacing 2<sup>-53</sup>. An other approach is to use all or less floats in [0, 1) and assign individual
-float probabilities so, that the resulting distribution implements the
-uneven discrete uniform distribution condition.
+float values in [0, 1). An other approach is to use all or less floats in [0, 1) and assign individual
+float probabilities so, that the resulting distribution comply with the
+discrete approximation spacing condition.
 
 Almost always random floats are made by dividing a random integer by another integer.
 Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and working formula is
@@ -362,10 +368,14 @@ func Float64Bisect(round bool) float64 {
 Float64Bisect can return every float in [0, 1),
 eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.    
 
+**_The random bisection algoritm without rounding is equivalent to
+the perfect random float generator in the truncate mode.
+With rounding it is equivalent to the perfect random float generator in the round mode._**
+
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
 Expressed as another way: 
-_**Functions Float64_64 and Float64_1024 are implementations of the random bisection algoritm**_. 
+_**Functions Float64_64 and Float64_1024 implement  the random bisection algoritm**_. 
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
@@ -386,11 +396,6 @@ random number generator, but useful in testing other generators distributions.
 
 #### The effect of rounding
 
-_**The perfect random float generator**_ is a 
-generator, which draws real numbers from the standard uniform distribution 
-and delivers them through a real number to float converter. 
-The converter has two modes: round to the nearest and truncate down.
-
 The three different rounding methods in the random bisection, random_real and Float64_1024R
 produce the same numbers and probability distributions.
 From the way the random bisection
@@ -408,8 +413,7 @@ with rounding
 The change in the probabilities make sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
 The probability is the same as the probability of getting a f = f<sub>k</sub> 
-by the perfect random float generator's round mode.
-
+by the perfect random float generator's round to nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
 where the number of leading zeros change in the the random bit stream. 
@@ -430,23 +434,16 @@ The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a
 
 The cumulative distribution function is shifted 0.5 ULPs forward.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
-of getting a f <= f<sub>k</sub> by the perfect random float generator's round mode.
+of getting a f <= f<sub>k</sub> by the perfect random float generator's round to nearest mode.
 
-But, to round a real random number to the nearest float or to round
+Rounding a real random number to the nearest float or rounding
 it to the next smaller float, doesn't change the probabilities of the floats, 
 except for those very few border floats. 
-This is the difference of the  perfect random float generator's round and truncate modes.
 In this regard, the model of
 having a high precision represetation of a real random number and then
 most accurately round it to the nearest float, is not needed.
 The value of the float matters and that the value is given with a right probability.
 If the value is got by rounding or truncating, don't matter.    
-
-The relation between the complete uniform distribution of floats 
-and the standard uniform distribution can be rephrased:
-_**Drawing a float from the complete uniform distribution of floats and
-getting a float by the perfect random float generator's truncate mode
-are equivalent operations.**_ The same holds for the rounding modes.
 
 The distributions at 0.5 are, without rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  

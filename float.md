@@ -19,6 +19,7 @@ This article presents,
 2. The concept of the perfect random float generator.
 3. The method of random bisection to draw random numbers from the distribution 2.
 4. The modification of the random bisection method for rounding "real numbers".
+5. That the random bisection method implements the perfect random float generator.
 5. Three different rounding algorithms producing the same result.
 6. The effect of rounding in probabilities and distributions.
 8. A set of fast functions, which partly or fully implements the random bisection method.

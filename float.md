@@ -8,7 +8,7 @@ the copyright notice is preserved and a reference to this article is  given.
 
 ## Generating uniform random floating-point numbers
 
-  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish, they are better safe in thick shoals._
+  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._
 
 ### Introduction
 
@@ -100,7 +100,8 @@ generator, which draws real numbers from the standard uniform distribution
 and delivers them through a real number to float converter. 
 The converter has two selectable modes: round to the nearest and truncate down.
 Rounding up would lose zero, which is no option. The truncate down mode
-loses the 1, which mostly is wanted.
+loses the 1, which mostly is wanted. The round to the nearest mode gives
+both 0 and 1, but with half of the probability of their neighbours.
 This is the best random float generator we ever could have. The round and 
 truncate modes can be argued. 
 
@@ -370,7 +371,8 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 
 **_The random bisection algoritm without rounding is equivalent to
 the perfect random float generator in the truncate mode.
-With rounding it is equivalent to the perfect random float generator in the round mode._**
+With rounding it is equivalent to the perfect random float generator 
+in the round to nearest mode._**
 
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.

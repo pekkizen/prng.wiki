@@ -301,7 +301,7 @@ simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled 
 by Float64_64 with a single 64-bit random number..
-A specific function for 128 bits seems to be not simpler or faster.    
+A specific function for 128 bits is not significantly faster.    
 Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
 
 An other implementation of a full accuracy random float function _random_real.c_ is 
@@ -375,16 +375,21 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 **_The random bisection algoritm without rounding is equivalent to
 Perfect generator in the truncate mode.
 With rounding it is equivalent to Perfect generator 
-in the round to nearest mode._**
+in the round to nearest mode._** This claim seems to be quite obvious from the
+Float64Bisect code and Perfect generator definition, but still needs a
+proper proof.
+The equivalence with Perfect generator means that the random bisection is
+the maximal accurate algorithm for random floats. The other algorithms
+and functions can be only faster and/or worse approximations.
 
-In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same float as Float64_64
-and in the interval [2<sup>-1024</sup>, 1)  it returns the same float as Float64_1024.
-Expressed as another way: 
-_**Functions Float64_64 and Float64_1024 implement  the random bisection algoritm**_. 
+In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
+and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024,
+i.e. 
+_**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_. 
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
-Float64Bisect with rounding returns the same float as random_real.c. 
+Float64Bisect with rounding returns the same floats as random_real.c. 
 So, _**function random_real.c implements the random bisection with rounding algoritm**_.
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
@@ -395,11 +400,14 @@ The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
 As an algorithm this binary search by bisection is quite dumb. From the first
-'1' bit it does 52 bisects and finally finds its own search key as the significand
-bits of the float found.    
+'1' bit it does 52 bisections and finally finds its own search key as the significand
+bits of the float found. In this regard the random bisection
+doesn't compute the floats. It just find the right float and returns it. 
+The 52 significand bits of the returned float are exact copy from the bit sequence key
+and thus have the same randomness.
 
 The random bisection is slow (250 ns) for use as a general 
-random number generator, but useful in testing other generators distributions.
+random number generator, but useful in validating other generators distributions.
 
 #### The effect of rounding
 

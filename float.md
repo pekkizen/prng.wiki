@@ -79,7 +79,7 @@ An ULP means a _unit of least precision_ or a _unit in the last place_.
 The gap between two adjacent floats is 1 ULP. 
 Two adjacent floats differ only in the least significand bit.     
 ULP is in this article used as a **property of a floating-point number**:
-- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to next bigger adjacent float.    
+- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to the next bigger adjacent float.    
 
 In floating-point rounding, numbers within ULP(f) / 2 from f are rounded to f.
 For those interested in ULPs: 
@@ -105,7 +105,7 @@ loses the 1, which mostly is wanted. The round to the nearest mode gives
 both 0 and 1, but with half of the probability of their neighbours.
 This is the best random float generator we ever could have. The round and 
 truncate modes can be argued. 
-This generator is referenced by name Perfect generator.
+This generator is referenced by the name Perfect generator.
 
  _**The complete uniform distribution of floating-point numbers in [0, 1)**_
 is defined as a distribution, where every float f in [0, 1)
@@ -292,23 +292,24 @@ subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnorm
 which Float64_1024 misses from the full range of floats in [0, 1).
 Every float (>= 2<sup>-1024</sup>) has probability equal to its ULP. 
 
-After 2<sup>1024</sup> leading zeros the divider variable pow just overflows to +inf and 
+After 1024 leading zeros the divider variable pow just overflows to +inf and 
 Float64_1024 returns zeros.
 These longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5, 
 if one try takes one nanosecond. In widely used applications or large parallel 
 simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
-Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled by Float64_64.
+Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled 
+by Float64_64 with a single 64-bit random number..
 A specific function for 128 bits seems to be not simpler or faster.    
 Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
 
 An other implementation of a full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
 This function is equivalent to Float64_1024R.
-At the end of the next section Random_real.c is compared to the random bisection.
+At the end of the next section random_real.c is compared to the random bisection.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-RandomReal is modified to faster Go code, but Float64_1024R is still ~2.7 x faster, 
+RandomReal is modified to faster Go code, but Float64_1024R is still ~2.8 x faster, 
 mainly because RandomReal needs a second random uint64 already for a single leading zero.
 
 #### Random bisection
@@ -478,9 +479,7 @@ is below. The zeros is the number of leading zeros in urand.
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
-Package prng functions Float64_64R and Float64_1024R use resampling,
-if the 1 happens. Rounding and preparing for resampling slow down these function
-less than 20%.
+Rounding slows down Float64_64 and Float64_1024 ~10%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
@@ -510,7 +509,7 @@ and unevenly spaced distributions.
 The benefits of rounding should be some way justified by some use scenarios.
 Otherwise it is just simpler not to use it.
 If the 1 is especially wanted into the distribution, rounding is a simple way to do it.
-Using rounding and resampling the 1 out of the distribution is bad idea.
+Using rounding and resampling the 1 out of the distribution is a bad idea.
 
 Float64_64 is a small and fast function, a simple extension of the 53-bit
 divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 

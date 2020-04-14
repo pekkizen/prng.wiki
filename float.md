@@ -30,10 +30,10 @@ The term _float_ is used for both general floating-point number and
 the 64-bit [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754) 
 floating point number, which is also referenced by _float64_.
 A random source of 64 bits unsigned integers by the function Uint64() is
-assumed. The functions presented are in Go language. The package prng
+assumed. The functions and code snippets presented are in Go language. The package prng
 of the original functions is github.com/pekkizen/prng.
 
-### The uniform distribution in [0, 1)
+### Discretization of the uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is uniform by definition,
@@ -56,19 +56,20 @@ to a _discrete uniform distribution_ of random variables f<sub>k</sub> in [0, 1)
 The points f<sub>k</sub> have a CDF
 - F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub> &nbsp; &nbsp; for k <= n and f<sub>n+1</sub> = 1
 
-The probability of a single f<sub>k</sub> is
+_The probability mass function_ is
 - P(f = f<sub>k</sub>) = P(f <= f<sub>k</sub>) - P(f <= f<sub>k-1</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = 1/n 
  &nbsp; &nbsp; &nbsp; where P(f <= f<sub>0</sub>) = f<sub>1</sub> = 0
 
 The probability of f<sub>k</sub> is the same as its distance to the next number.
 This distribution approximates the standard uniform distribution by
 a stepwise cumulative distribution function of equal size steps.
-The distance = probability is the space f<sub>k</sub> occupies in the unit interval.
-This is trivial for an evenly spaced distribution.
-For an unevenly spaced distribution, eg. floating point numbers, this is
+The equivalence P(f = f<sub>k</sub>) =  the space f<sub>k</sub> occupies in the unit interval,
+is trivial for an evenly spaced distribution.
+For an unevenly spaced distribution, like floating point numbers, this is
 a necessary condition. 
-_**Every number in a proper discrete approximation of the standard uniform distribution must have 
-a probability equal to the space it occupies in [0, 1)**._ 
+- _**Every number in a proper discretization of the standard uniform distribution must have 
+a probability equal to the space it occupies in [0, 1)**._    
+
 This condition doesn't depend on the spacing and [0, 1) can
 be divided to subintervals of different, even or uneven, spacings. 
 
@@ -111,12 +112,12 @@ This generator is referenced by the name Perfect generator.
 is defined as a distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
 The distribution consists of 1023 linked evenly spaced discrete uniform
-distributions. The CDF and point probability are 
+distributions. The CDF and probability mass function are 
 - P(f <= f<sub>k</sub>) = f<sub>k</sub> + ULP(f<sub>k</sub>) 
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)     
 
 The distribution implements Perfect generator in the truncate mode
-and it is the maximal accurate floating-point approximation of 
+and it is the maximal accurate floating-point discretization of 
 the standard uniform distribution.
 However, by most definitions this discrete distribution is not uniform,
 because of uneven spacing and unequal probabilities. 
@@ -226,20 +227,19 @@ In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats
 Each leading zero doubles the float density and halves the individual float probability.
 Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more 
 floats to select in a same length interval. The probabilities and distributions below are
-given for a floating-point number f. The context to real numbers is
-discussed in the section Effects of rounding.
+given for a floating-point number f. 
 
 The float distribution has a discrete CDF       
 - F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub>     
 
 where f, f<sub>k</sub> and f<sub>k+1</sub> are floats in the distribution and f<sub>k+1</sub> is 
 the next float to f<sub>k</sub> (or 1).
-The single float point probability is 
+The probability mass function is 
 - P(f = f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = Δ<sub>k</sub> where
 - Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
 - Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
 
-There are inevitably differences between a continous and a discrete distribution, eg.
+There are inevitably differences between a continous distribution and a discrete approximation, eg.
  - P(x < 0.5) = 0.5 for standard uniform distribution          
  - P(x <= 0.5) = 0.5 for standard uniform distribution         
  - P(f < 0.5) = 0.5 for Float64_64               

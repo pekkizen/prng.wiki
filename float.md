@@ -300,7 +300,7 @@ if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
 Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled 
-by Float64_64 with a single 64-bit random number..
+by Float64_64 with a single 64-bit random number.
 A specific function for 128 bits is not significantly faster.    
 Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
 
@@ -441,24 +441,13 @@ At these points f<sub>k</sub>
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>) / 4 + ULP(f<sub>k</sub> / 2 = 3/4 x ULP(f<sub>k</sub>)
 
 The rounding takes 1/4 of the probability from these points and the sum of the taken
-probability is carried up and given to the number 1.
-Which is unfair and we don't like the number 1, which fortunately
-gets only half of the probability compared to the nearest neighbour.
+probability is carried up and assigned to the 1.
 The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
 The cumulative distribution function is shifted 0.5 ULPs forward.
 The probability f <= f<sub>k</sub>  is now the same as the probability 
 of getting a f <= f<sub>k</sub> by Perfect generator's round to nearest mode.
-
-Rounding a real random number to the nearest float or rounding
-it to the next smaller float, doesn't change the probabilities of the floats, 
-except for those very few border floats. 
-In this regard, the model of
-having a high precision represetation of a real random number and then
-most accurately round it to the nearest float, is not needed.
-The value of the float matters and that the value is given with a right probability.
-If the value is got by rounding or truncating, don't matter.    
 
 The distributions at 0.5 are, without rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup>  
@@ -502,22 +491,33 @@ value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1]
 The explicit rounding and exact computations make the first
 method clearly faster.
 
-#### Conclusions    
+#### Conclusions of rounding 
+
+Interpreting the random bit stream as a binary desimal and properly
+rounding it to the nearest floating-point number may feel like
+the right thing to do. But, we can as well select one of the two
+adjacent floats at random and get the the same distribution and
+probabilities. Perfect generator essentially do this.
+
+If the rounding is properly done by selecting the bigger one from the two adjacent floats
+by the next incoming bit = '1', we get a more accurate binary desimal to
+floating-point encoding as a nice bonus, but this is not necessary.
+
+From two adjacent floats we can select the smaller one or either one 
+by random. Do the distributions produced significanly differ in the 
+discretization of the standard uniform distribution? 
+The differences  are so tiny, that it's hard to see them affecting anything,
+
+If the two distributions are regarded as equal, the
+rounding methods can be used, if the 1 is wanted into the distribution.
+Otherwise there is no reason to use rounding.
+
+
+### Conclusions    
 
 The complete uniform distribution of floats 
-is the most accurate floating-point approximation of 
+is the most accurate floating-point discretization of 
 the standard uniform distribution  of real numbers, with and without rounding. 
-The difference between rounding and non rounding,  are so tiny that it's hard to see 
-that rounding is affecting anything, else but it brings the 1 into the distribution.
-
-The cost of rounding is small, but
-handling the 1 is nuisance, if it is not wanted. 
-The first and bigger choice is between an evenly spaced distribution by fast divide methods 
-and unevenly spaced distributions. 
-The benefits of rounding should be some way justified by some use scenarios.
-Otherwise it is just simpler not to use it.
-If the 1 is especially wanted into the distribution, rounding is a simple way to do it.
-Using rounding and resampling the 1 out of the distribution is a bad idea.
 
 Float64_64 is a small and fast function, a simple extension of the 53-bit
 divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 

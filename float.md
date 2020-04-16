@@ -260,7 +260,7 @@ The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 
 The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
 and it makes Float64_64 a real choice with 
-2.7 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
+2.6 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
 version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
 times slower than the 53-bit divide, but it has 6.5 times more floats to give.
 Package prng has function Float64_64R, which is Float64_64 modified to rounding.
@@ -271,7 +271,7 @@ implements the uniform distribution of all the normal floats in [0, 1).
 ```Go 
 func Float64_1024() float64 {
     hi := Uint64()
-    if hi >= 1<<52 {  //99.95% of cases 
+    if hi >= 1<<53 {  //99.9% of cases 
         return Float64_64(hi)
     } 
     pow := 1.0
@@ -299,7 +299,7 @@ It will take 405 years to get only 64 leading random zeros with probability 0.5,
 if one try takes one nanosecond. In widely used applications or large parallel 
 simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 
-Float64_1024 is a fast ~3 ns function, because 99.95% of cases are handled 
+Float64_1024 is a fast 2.7 ns function, because 99.9% of cases are handled 
 by Float64_64 with a single 64-bit random number.
 A specific function for 128 bits is not significantly faster.    
 Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
@@ -309,8 +309,8 @@ presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
 This function is equivalent to Float64_1024R.
 At the end of the next section random_real.c is compared to the random bisection.
 A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-RandomReal is modified to faster Go code, but Float64_1024R is still ~2.8 x faster, 
-mainly because RandomReal needs a second random uint64 already for a single leading zero.
+RandomReal is modified to fast Go code, but Float64_1024R is still ~2 x faster, 
+mainly because RandomReal needs two random uint64's.
 
 #### Random bisection
 We can draw an any length finite approximation of a real number from the standard 
@@ -378,7 +378,7 @@ With rounding it is equivalent to Perfect generator
 in the round to nearest mode._** This claim seems to be quite obvious from the
 Float64Bisect code and Perfect generator definition, but still needs a
 proper proof.
-The equivalence with Perfect generator means that the random bisection is
+The equivalence with Perfect generator means, that the random bisection is
 the maximal accurate algorithm for random floats. The other algorithms
 and functions can be only faster and/or worse approximations.
 
@@ -506,7 +506,7 @@ floating-point encoding as a nice bonus, but this is not necessary.
 From two adjacent floats we can select the smaller one or either one 
 by random. Do the distributions produced significanly differ in the 
 discretization of the standard uniform distribution? 
-The differences  are so tiny, that it's hard to see them affecting anything,
+The differences in the distributions are so tiny, that it's hard to see them affecting anything.
 
 If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
@@ -515,14 +515,17 @@ Otherwise there is no reason to use rounding.
 
 ### Conclusions    
 
-The complete uniform distribution of floats 
+The presented complete uniform distribution of floating-point numbers in [0, 1)
 is the most accurate floating-point discretization of 
-the standard uniform distribution  of real numbers, with and without rounding. 
+the standard uniform distribution of real numbers. 
+The presented random bisection algorithm fully implements this distribution.
+The random bisection algorithm has efficient software implementations
+as described in this article.
 
-Float64_64 is a small and fast function, a simple extension of the 53-bit
-divide method. At the cost of extra ~1.3 ns in execution time, it can return every float in 
+The core function presented is
+Float64_64, which is a small and fast function, an extension of the 53-bit
+divide method. At the cost of ~twice the 53-bit divide, it can return every float in 
 99.975% of the length of the unit interval 
 and near zero it has 2048 x denser distribution than the 53-bit divide.
-Float64_64 has also very slightly slower rounding version, if the 1 is wanted in.
 
 Claims and numbers in this article have still to be checked and tested.

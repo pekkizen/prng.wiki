@@ -10,13 +10,13 @@ the copyright notice is preserved and a reference to this article is  given.
 
   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._
 
-### Introduction
+### 1. Introduction
 
 
-[Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
--  _Software offering the most methods
+[Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document):
+_Software offering the most methods
 to compute random integers will almost always provide only one means to obtain
-random floats, namely through the division of some random integer by another integer_.
+random floats, namely through the division of some random integer by another integer_...
 _Many studies are devoted to the analysis of RNGs producing integers; they
 are much fewer to consider RNGs producing 
 floats._
@@ -43,7 +43,7 @@ A random source of 64 bits unsigned integers by the function Uint64() is
 assumed. The functions and code snippets presented are in Go language. The package prng
 of the original functions is github.com/pekkizen/prng.
 
-### Discretization of the uniform distribution in [0, 1)
+### 2. Discretization of the uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is uniform by definition,
@@ -107,7 +107,8 @@ The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 
 
-_**The perfect random floating-point number generator**_ is defined as a 
+_**The perfect random floating-point number generator**_      
+is defined as a 
 generator, which draws real numbers from the standard uniform distribution 
 and delivers them through a real number to float converter. 
 The converter has two selectable modes: round to the nearest and truncate down.
@@ -118,7 +119,7 @@ This is the best random float generator we ever could have. The round and
 truncate modes can be argued. 
 This generator is referenced by the name Perfect generator.
 
- _**The complete uniform distribution of floating-point numbers in [0, 1)**_
+ _**The complete uniform distribution of floating-point numbers in [0, 1)**_      
 is defined as a distribution, where every float f in [0, 1)
 is included and has the probability  ULP(f). 
 The distribution consists of 1023 linked evenly spaced discrete uniform
@@ -146,179 +147,13 @@ rounding, i.e. to implement  Perfect generator in the round to nearest mode.
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
 
-
 [Downey (2007)](http://allendowney.com/research/rand/downey07randfloat.pdf)
 generates _uniformly-distributed pseudo-random floating-point values in the range [0; 1]_
 and chooses _floating-point values in the range such that the
 probability that a given value is chosen is proportional to the distance between
 it and its two neighbors,_ but don't explain why to choose this way. 
 
-[Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
-has a case study of implementations in software, which
-presents quite unnecessary problems in the current widely used uniform float functions. 
-One example is Go math/rand Float64, which is documented
-_Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
-Go Float64 doesn't return a strictly uniformly distributed number. 
-
-
-### Functions for a uniformly distributed float64 in [0, 1)
-
-Generally, library random functions use a discrete uniform distribution of evenly spaced 
-float values in [0, 1). An other approach is to use all or less floats in [0, 1) and assign individual
-float probabilities so, that the resulting distribution comply with the
-discrete approximation spacing condition.
-
-Almost always random floats are made by dividing a random integer by another integer.
-Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and working formula is
-```Go
-    n = Uint64() >> 11
-    f = float64(n) / (1 << 53)  
-```
-_The discrete uniform distribution_ of the floats f is 2<sup>53</sup> equally likely and evenly 
-spaced values with spacing 1/2<sup>53</sup>: 
-[0, 1/2<sup>53</sup>, 2/2<sup>53</sup>, ... , (2<sup>53</sup>-1)/2<sup>53</sup>]. 
-In [1/2, 1) they are adjacent floats, every float is included. 
-These _dyadic rationals_ have a finite and unique float64 representation in [0, 1).
-
-The mapping from n to f is a bijective function with an inverse function
-```Go   
-    n = uint64(f * (1 << 53))
-```
-This 53-bit divide method gives the greatest possible number (2<sup>53</sup>) of evenly 
-spaced and equally likely floats in [0, 1). For a more accurate distribution, an uneven
-spacing must be used.
-
-An alternative method is to explicitly construct a 64-bit representation of a float64 
-in [1, 2), take it as a float64 and subtract 1. The number 1023 goes to the exponent bits and
-represents an actual exponent 0. The IEEE 754 floating-point format interprets n as a binary 
-decimal with an implicit '1' bit as the whole part: 1.n is a number in 
-[1.0, 1.1111...] ~ [1.0, 2.0) in decimal.
-
-```Go  
-    n = Uint64() >> 12
-    f = math.Float64frombits(1023 << 52 | n ) - 1 
- ```
-
-The formula for f is equivalent to 52-bit divide f = float64(n) / (1 << 52) and
-gives only every second float compared to the 53-bit divide. 
-On the test setup the explicit method is not faster. 
-The division by power of two (1 << 53) is a fast operation, which
-takes the same time as the multiplication by the constant 1.0 / (1 << 53), 
-which gives the same result.
-
-The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros. 
-The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
-Function Float64_64 uses leading zeros (< 11) and the following '1' bit to select 
-an evenly spaced float interval and
-the rest 52 bits as the float significand bits. If leading zeros >= 11, a float from an evenly
-spaced distribution in [0, 2<sup>-11</sup>) is returned.
-
-```Go   
-func Float64_64(urand uint64) float64 {
-
-    zeros := uint64(bits.LeadingZeros64(urand))
-    if zeros > 10 { 
-        return float64(urand) / (1<<64)             // the result is in [0, 2^-11)
-    }                                                
-    f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
-    return f / float64(uint64(1 << zeros))          
-}                                                   
-```
-In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
-In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>. 
-Each leading zero doubles the float density and halves the individual float probability.
-Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more 
-floats to select in a same length interval. The probabilities and distributions below are
-given for a floating-point number f. 
-
-The float distribution has a discrete CDF       
-- F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub>     
-
-where f, f<sub>k</sub> and f<sub>k+1</sub> are floats in the distribution and f<sub>k+1</sub> is 
-the next float to f<sub>k</sub> (or 1).
-The probability mass function is 
-- P(f = f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = Δ<sub>k</sub> where
-- Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
-- Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
-
-The Δ<sub>k</sub> is a function of the number of leading zeros in the random 64-bit value.
-
-- Δ<sub>k</sub> = ULP(f<sub>k</sub>) = 2<sup>-53</sup> x 2<sup>-zeros</sup> &nbsp; &nbsp;&nbsp; &nbsp;0 <= zeros <= 11
-
-There are inevitably differences between a continous distribution and a discrete approximation, eg.
- - P(x < 0.5) = 0.5 for standard uniform distribution          
- - P(x <= 0.5) = 0.5 for standard uniform distribution         
- - P(f < 0.5) = 0.5 for Float64_64               
--  P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64        
-
-In any case, for all f<sub>k</sub> in the distribution
-- P(f <= f<sub>k</sub>) + P(f > f<sub>k</sub>) = 1 and
-- P(f < f<sub>k</sub>) + P(f >= f<sub>k</sub>) = 1
-
-In the Float64_64 distribution every float has a probability equal to the 
-space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is a
-discretization of the standard uniform distribution.
-
-This simple algorithm can produce every float in 99.975% of the length of the unit interval 
-and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 
-The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>) has been criticized.
-The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
-
-The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
-and it makes Float64_64 a real choice with 
-2.6 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
-version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
-times slower than the 53-bit divide, but it has 6.5 times more floats to give.
-Package prng has function Float64_64R, which is Float64_64 modified to rounding.
-
-Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
-implements the uniform distribution of all the normal floats in [0, 1).
-
-```Go 
-func Float64_1024() float64 {
-    hi := Uint64()
-    if hi >= 1<<53 {  //99.9% of cases 
-        return Float64_64(hi)
-    } 
-    pow := 1.0
-    for hi == 0 { 
-        hi = Uint64() 
-        pow *= 1<<64
-    } 
-    lo := x.Uint64()
-    zeros := uint64(bits.LeadingZeros64(hi))
-    hi = (hi << zeros) | (lo >> (64 - zeros))
-    f := float64(hi >> 11) / (1<<53)                // f goes to [1/2, 1)
-    return  f / (pow * float64(uint64(1 << zeros))) // divide by 2^all_zeros
-}
-```
-The Float64_1024 outcome distribution covers 99.988% of all the floats in [0, 1). 
-The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754 
-subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
-which Float64_1024 misses from the full range of floats in [0, 1).
-Every float (>= 2<sup>-1024</sup>) has probability equal to its ULP. 
-
-After 1024 leading zeros the divider variable pow just overflows to +inf and 
-Float64_1024 returns zeros.
-These longer random zero sequences simply don't happen even they are not impossible.
-It will take 405 years to get only 64 leading random zeros with probability 0.5, 
-if one try takes one nanosecond. In widely used applications or large parallel 
-simulations these 64 zeros are likely to happen. But not 128 or more zeros.
-
-Float64_1024 is a fast 2.7 ns function, because 99.9% of cases are handled 
-by Float64_64 with a single 64-bit random number.
-A specific function for 128 bits is not significantly faster.    
-Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
-
-An other implementation of a full accuracy random float function _random_real.c_ is 
-presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
-This function is equivalent to Float64_1024R.
-At the end of the next section random_real.c is compared to the random bisection.
-A Go implementation, function RandomReal, is in the package prng xoro.go file. 
-RandomReal is modified to fast Go code, but Float64_1024R is still ~2 x faster, 
-mainly because RandomReal needs two random uint64's.
-
-#### Random bisection
+### 3. Random bisection
 We can draw an any length finite approximation of a real number from the standard 
 uniform distribution by random bisection:
 - Split the interval [0, 1) into two equal length halves. Select either one by random
@@ -378,29 +213,18 @@ func Float64Bisect(round bool) float64 {
 Float64Bisect can return every float in [0, 1),
 eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.    
 
-**_The random bisection algoritm without rounding is equivalent to
-Perfect generator in the truncate mode.
-With rounding it is equivalent to Perfect generator 
-in the round to nearest mode._** These claims ares quite obvious from the
+- **_The random bisection algoritm without rounding is equivalent to
+Perfect generator in the truncate mode._**
+
+- **_The random bisection algoritm with rounding is equivalent to Perfect generator 
+in the round to nearest mode._**     
+
+These claims ares quite obvious from the
 Float64Bisect code and Perfect generator's definition, but still may need a
 proper proof.
 The equivalence with Perfect generator means, that the random bisection is
-the maximal accurate algorithm for random floats. The other algorithms
-and functions can be only faster and/or worse approximations.
-
-In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
-and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024,
-i.e. 
-_**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_. 
-They are much more efficient software implementations than Float64Bisect, but
-also partial implementations within the intervals above.
-
-Float64Bisect with rounding returns the same floats as random_real.c. 
-So, _**function random_real.c implements the random bisection with rounding algoritm**_.
-This is a somewhat unexpected result considering the very different
-algorithms and the ways rounding are done.
-The other way around, Float64Bisect with rounding implements the real number to float
-process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).  
+the maximal accurate algorithm for random floats. All other algorithms
+and functions can be faster, but not better approximations.
 
 The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
@@ -415,7 +239,241 @@ and thus have the same randomness.
 The random bisection is slow (250 ns) for use as a general 
 random number generator, but useful in validating other generators distributions.
 
-#### The effect of rounding
+
+
+### 4. Functions for a uniformly distributed float64 in [0, 1)
+
+
+[Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
+has a case study of implementations in software, which
+presents quite unnecessary problems in the current widely used uniform float functions. 
+One example is Go math/rand Float64, which is documented
+_Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
+Go Float64 doesn't return a strictly uniformly distributed number. 
+
+
+Generally, library random functions use a discrete uniform distribution of evenly spaced 
+float values in [0, 1). An other approach is to use all or less floats in [0, 1) and assign individual
+float probabilities so, that the resulting distribution comply with the
+discretization spacing condition.
+
+Almost always random floats are made by dividing a random integer by another integer.
+Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and working formula is
+```Go
+    n = Uint64() >> 11
+    f = float64(n) / (1 << 53)  
+```
+_The discrete uniform distribution_ of the floats f is 2<sup>53</sup> equally likely and evenly 
+spaced values with spacing 1/2<sup>53</sup>: 
+[0, 1/2<sup>53</sup>, 2/2<sup>53</sup>, ... , (2<sup>53</sup>-1)/2<sup>53</sup>]. 
+In [1/2, 1) they are adjacent floats, every float is included. 
+These _dyadic rationals_ have a finite and unique float64 representation in [0, 1).
+
+The mapping from n to f is a bijective function with an inverse function
+```Go   
+    n = uint64(f * (1 << 53))
+```
+This 53-bit divide method gives the greatest possible number (2<sup>53</sup>) of evenly 
+spaced and equally likely floats in [0, 1). For a more accurate distribution, an uneven
+spacing must be used.
+
+An alternative method is to explicitly construct a 64-bit representation of a float64 
+in [1, 2), take it as a float64 and subtract 1. The number 1023 goes to the exponent bits and
+represents an actual exponent 0. The IEEE 754 floating-point format interprets n as a binary 
+decimal with an implicit '1' bit as the whole part: 1.n is a number in 
+[1.0, 1.1111...] ~ [1.0, 2.0) in decimal.
+
+```Go  
+    n = Uint64() >> 12
+    f = math.Float64frombits(1023 << 52 | n ) - 1 
+ ```
+
+The formula for f is equivalent to 52-bit divide f = float64(n) / (1 << 52) and
+gives only every second float compared to the 53-bit divide. 
+On the test setup the explicit method is not faster. 
+The division by power of two (1 << 53) is a fast operation, which
+takes the same time as the multiplication by the constant 1.0 / (1 << 53), 
+which gives the same result.
+
+The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros. 
+The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
+Function Float64_64 uses leading zeros (<= 11) and the following '1' bit to select 
+an evenly spaced float interval and
+the rest 52 bits as the float significand bits. If leading zeros > 11, a float from an evenly
+spaced distribution in [0, 2<sup>-12</sup>) is returned.
+
+```Go   
+func Float64_64(urand uint64) float64 {
+
+    zeros := uint64(bits.LeadingZeros64(urand))
+    if zeros > 10 { 
+        return float64(urand) / (1<<64)             // the result is in [0, 2^-11)
+    }                                                
+    f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
+    return f / float64(uint64(1 << zeros))          
+}                                                   
+```
+In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
+In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>. 
+Each leading zero doubles the float density and halves the individual float probability.
+Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more 
+floats to select in a same length interval. The probabilities and distributions below are
+given for a floating-point number f. 
+
+The float distribution has a discrete CDF       
+- F(f<sub>k</sub>) = P(f <= f<sub>k</sub>) = f<sub>k+1</sub>     
+
+where f, f<sub>k</sub> and f<sub>k+1</sub> are floats in the distribution and f<sub>k+1</sub> is 
+the next float to f<sub>k</sub> (or 1).
+The probability mass function is 
+- P(f = f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = Δ<sub>k</sub> where
+- Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
+- Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
+
+The probability Δ<sub>k</sub> is a function of the number of leading zeros in the random 64-bit value.
+
+- Δ<sub>k</sub> = ULP(f<sub>k</sub>) = 2<sup>-53</sup> x 2<sup>-zeros</sup> &nbsp; &nbsp;&nbsp; &nbsp;0 <= zeros <= 11
+
+There are inevitably differences between a continous distribution and a discrete approximation, eg.
+ - P(x < 0.5) = 0.5 for standard uniform distribution          
+ - P(x <= 0.5) = 0.5 for standard uniform distribution         
+ - P(f < 0.5) = 0.5 for Float64_64               
+-  P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64        
+
+In any case, for all f<sub>k</sub> in the distribution
+- P(f <= f<sub>k</sub>) + P(f > f<sub>k</sub>) = 1 and
+- P(f < f<sub>k</sub>) + P(f >= f<sub>k</sub>) = 1
+
+In the Float64_64 distribution every float has a probability equal to the 
+space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is a
+discretization of the standard uniform distribution.
+
+This simple algorithm can produce every float in 99.975% of the length of the unit interval 
+and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 
+The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>) has been criticized.
+The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
+
+The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
+and it makes Float64_64 a real choice with 
+2.6 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
+version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
+times slower than the 53-bit divide, but it has 6.5 times more floats to give.
+Package prng has function Float64_64R, which is Float64_64 modified to rounding.
+
+Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
+implements the uniform distribution of all the normal floats in [0, 1).
+
+```Go 
+func Float64_1024() float64 {
+    hi := Uint64()
+    if hi >= 1<<53 {  //99.9% of cases 
+        return Float64_64(hi)
+    } 
+    pow := 1.0
+    for hi == 0 { 
+        hi = Uint64() 
+        pow *= 1<<64
+    } 
+    lo := x.Uint64()
+    zeros := uint64(bits.LeadingZeros64(hi))
+    hi = (hi << zeros) | (lo >> (64 - zeros))
+    f := float64(hi >> 11) / (1<<53)                // f goes to [1/2, 1)
+    return  f / pow / float64(uint64(1 << zeros))) // divide by 2^all_zeros
+}
+```
+The Float64_1024 outcome distribution covers 99.988% of all the floats in [0, 1). 
+The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754 
+subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
+which Float64_1024 misses from the full range of floats in [0, 1).
+Every float (>= 2<sup>-1024</sup>) has probability equal to its ULP. 
+
+After 1024 leading zeros the divider variable pow just overflows to +inf and 
+Float64_1024 returns zeros.
+These longer random zero sequences simply don't happen even they are not impossible.
+It will take 405 years to get only 64 leading random zeros with probability 0.5, 
+if one try takes one nanosecond. In widely used applications or large parallel 
+simulations these 64 zeros are likely to happen. But not 128 or more zeros.
+
+Float64_1024 is a fast 2.7 ns function, because 99.9% of cases are handled 
+by Float64_64 with a single 64-bit random number.
+A specific function for 128 bits is not significantly faster.    
+Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
+
+An other implementation of a full accuracy random float function _random_real.c_ is 
+presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
+RandomReal is modified to fast Go code, but Float64_1024 with rounding is still ~2 x faster, 
+mainly because RandomReal needs two random uint64's. 
+This version returns 0 after 960 leading zeros.
+
+```Go
+func RandomReal() float64 {
+
+	hi := Uint64()
+	pow := float64(1<<64)
+	for hi == 0 { 
+		hi = Uint64() 
+		pow *= 1<<64
+	}
+	zeros := uint64(bits.LeadingZeros64(hi))
+	lo := Uint64()
+	hi = (hi << zeros) | (lo >> (64 - zeros))
+	return float64(hi | 1) / pow / float64(uint64(1 << zeros)))
+}
+```
+#### 4.1 Functions and the random bisection
+
+In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
+and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024.
+ 
+- _**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.   
+
+They are much more efficient software implementations than Float64Bisect, but
+also partial implementations within the intervals above.
+
+Float64Bisect with rounding returns the same floats as RandomReal. 
+- _**Function RandomReal implements the random bisection with rounding algoritm**_.    
+
+This is a somewhat unexpected result considering the very different
+algorithms and the ways rounding are done.
+The other way around, Float64Bisect with rounding implements the real number to float
+process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).  
+
+So, it is quite simple to make random bisection compatible practically fast functions.
+
+#### 4.2 Modifying functions for rounding     
+
+The functions Float64_64 and Float64_1024
+can be modified for rounding very simply. The modification for Float64_64
+is below. The zeros is the number of leading zeros in urand.
+
+```Go 
+    Replace
+    f := float64((urand << zeros) >> 11) / (1<<53)  
+    by 
+    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Float64_64 & Float64_1024
+    or 
+    f := float64((urand << zeros) | 1) / (1<<64)              // RandomReal                                 
+```
+The first rounding method takes a 54-bit unsigned integer value, 
+adds 1 to it and then truncates it to a 53-bit value.
+This brings 1 to the distribution with the probability 2<sup>-54</sup>.
+Rounding slows down Float64_64 and Float64_1024 ~10%.
+
+The two rounding methods are equivalent, although they do not look like it.
+For all unsigned integers urand > 0 they give the same f. 
+The first method does the rounding explicitly and the random_real method,
+ [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
+leaves it to the CPU. 
+Setting the last bit to '1' by (u | 1) in random_real is essential. 
+This prevents the IEEE 754 "ties to even" rule rounding downwards,
+if u ends with a '0' bit.
+Another essential point is, that the 64-bit
+value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
+The explicit rounding and exact computations make the first
+method clearly faster.
+
+
+### 5. The effect of rounding
 
 The three different rounding methods in the random bisection, random_real and Float64_1024R
 produce the same numbers and probability distributions.
@@ -465,39 +523,9 @@ with rounding
 - P(f < 0.5) = 0.5 - 2<sup>-55</sup>  
 - P(f = 0.5) = 2<sup>-54</sup> + 2<sup>-55</sup> ~ 2<sup>-53.4</sup> 
 
-#### Implementing rounding in functions          
 
-The functions Float64_64 and Float64_1024
-can be modified for rounding very simply. The modification for Float64_64
-is below. The zeros is the number of leading zeros in urand.
 
-```Go 
-    Replace
-    f := float64((urand << zeros) >> 11) / (1<<53)  
-    by 
-    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Package prng
-    or 
-    f := float64((urand << zeros) | 1) / (1<<64)              // random_real.c                                   
-```
-The first rounding method takes a 54-bit unsigned integer value, 
-adds 1 to it and then truncates it to a 53-bit value.
-This brings 1 to the distribution with the probability 2<sup>-54</sup>.
-Rounding slows down Float64_64 and Float64_1024 ~10%.
-
-The two rounding methods are equivalent, although they do not look like it.
-For all unsigned integers urand > 0 they give the same f. 
-The first method does the rounding explicitly and the random_real method,
- [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
-leaves it to the CPU. 
-Setting the last bit to '1' by (u | 1) in random_real is essential. 
-This prevents the IEEE 754 "ties to even" rule rounding downwards,
-if u ends with a '0' bit.
-Another essential point is, that the 64-bit
-value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
-The explicit rounding and exact computations make the first
-method clearly faster.
-
-#### Conclusions of rounding 
+#### 5.1 Conclusions of rounding 
 
 Interpreting the random bit stream as a binary desimal and properly
 rounding it to the nearest floating-point number may feel like
@@ -519,7 +547,7 @@ If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
 Otherwise there is no reason to use rounding.
 
-### Conclusions   
+### 6. Conclusions   
 
 The presented complete uniform distribution of floating-point numbers in [0, 1)
 is the most accurate floating-point discretization of 

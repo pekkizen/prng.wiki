@@ -12,6 +12,16 @@ the copyright notice is preserved and a reference to this article is  given.
 
 ### Introduction
 
+
+[Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
+-  _Software offering the most methods
+to compute random integers will almost always provide only one means to obtain
+random floats, namely through the division of some random integer by another integer_.
+_Many studies are devoted to the analysis of RNGs producing integers; they
+are much fewer to consider RNGs producing 
+floats._
+
+
 This article presents,
 
 1. how to approximate the standard uniform distribution by an unevenly spaced discrete distribution,
@@ -67,7 +77,7 @@ The equivalence P(f = f<sub>k</sub>) =  the space f<sub>k</sub> occupies in the 
 is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, like floating point numbers, this is
 a necessary condition. 
-- _**Every number in a proper discretization of the standard uniform distribution must have 
+- _**Every random number in a proper discretization of the standard uniform distribution must have 
 a probability equal to the space it occupies in [0, 1)**._    
 
 This condition doesn't depend on the spacing and [0, 1) can
@@ -135,15 +145,7 @@ rounding, i.e. to implement  Perfect generator in the round to nearest mode.
 
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
-Producing floats: _software offering the most methods
-to compute random integers will almost always provide only one means to obtain
-random floats, namely through the division of some random integer by another integer_.
-The overall situation:
-_Many studies are devoted to the analysis of RNGs producing integers; they
-are much fewer to consider RNGs producing 
-floats, and we are not aware of
-other works considering the structure of the 
-floats produced at the bit level._
+
 
 [Downey (2007)](http://allendowney.com/research/rand/downey07randfloat.pdf)
 generates _uniformly-distributed pseudo-random floating-point values in the range [0; 1]_
@@ -239,6 +241,10 @@ The probability mass function is
 - Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
 - Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
 
+The Δ<sub>k</sub> is a function of the number of leading zeros in the random 64-bit value.
+
+- Δ<sub>k</sub> = ULP(f<sub>k</sub>) = 2<sup>-53</sup> x 2<sup>-zeros</sup> &nbsp; &nbsp;&nbsp; &nbsp;0 <= zeros <= 11
+
 There are inevitably differences between a continous distribution and a discrete approximation, eg.
  - P(x < 0.5) = 0.5 for standard uniform distribution          
  - P(x <= 0.5) = 0.5 for standard uniform distribution         
@@ -250,10 +256,10 @@ In any case, for all f<sub>k</sub> in the distribution
 - P(f < f<sub>k</sub>) + P(f >= f<sub>k</sub>) = 1
 
 In the Float64_64 distribution every float has a probability equal to the 
-space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is 
-approximation of the standard uniform distribution.
+space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is a
+discretization of the standard uniform distribution.
 
-This simple algorithm can produce every float (is complete) in 99.975% of the length of the unit interval 
+This simple algorithm can produce every float in 99.975% of the length of the unit interval 
 and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 
 The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>) has been criticized.
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
@@ -375,8 +381,8 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 **_The random bisection algoritm without rounding is equivalent to
 Perfect generator in the truncate mode.
 With rounding it is equivalent to Perfect generator 
-in the round to nearest mode._** This claim seems to be quite obvious from the
-Float64Bisect code and Perfect generator definition, but still needs a
+in the round to nearest mode._** These claims ares quite obvious from the
+Float64Bisect code and Perfect generator's definition, but still may need a
 proper proof.
 The equivalence with Perfect generator means, that the random bisection is
 the maximal accurate algorithm for random floats. The other algorithms
@@ -497,23 +503,23 @@ Interpreting the random bit stream as a binary desimal and properly
 rounding it to the nearest floating-point number may feel like
 the right thing to do. But, we can as well select one of the two
 adjacent floats at random and get the the same distribution and
-probabilities. Perfect generator essentially do this.
+probabilities. Perfect generator essentially do this in the round to the nearest mode.
 
 If the rounding is properly done by selecting the bigger one from the two adjacent floats
 by the next incoming bit = '1', we get a more accurate binary desimal to
 floating-point encoding as a nice bonus, but this is not necessary.
 
 From two adjacent floats we can select the smaller one or either one 
-by random. Do the distributions produced significanly differ in the 
-discretization of the standard uniform distribution? 
-The differences in the distributions are so tiny, that it's hard to see them affecting anything.
+by random. It is not clear, which selection produces better discretization of 
+the standard uniform distribution. It may feel good to use one more
+bit of randomness in the process, but even if this is the proper thing to do,
+the differences in the distributions are so tiny, that it's hard to see them affecting anything.
 
 If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
 Otherwise there is no reason to use rounding.
 
-
-### Conclusions    
+### Conclusions   
 
 The presented complete uniform distribution of floating-point numbers in [0, 1)
 is the most accurate floating-point discretization of 

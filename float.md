@@ -202,7 +202,7 @@ func Float64Bisect(round bool) float64 {
                     u = x.Uint64()
                 }
                 if u & (1<<63) != 0 {          
-                    return right                // '1' bit -> round up								
+                    return right               // '1' bit -> round up								
                 } 
                 return left
             }
@@ -435,10 +435,11 @@ Float64Bisect with rounding returns the same floats as RandomReal.
 
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
-The other way around, Float64Bisect with rounding implements the real number to float
-process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).  
+The other way around, 
+- _**The random bisection with rounding implements the real number to float
+process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_ 
 
-So, it is quite simple to make random bisection compatible practically fast functions.
+The random bisection algorithm is simple to implement by practically fast functions.
 
 #### 4.2 Modifying functions for rounding     
 
@@ -461,10 +462,10 @@ Rounding slows down Float64_64 and Float64_1024 ~10%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method does the rounding explicitly and the random_real method,
- [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
+The first method does the rounding explicitly and the RandomReal method,
+[Campbell (2014)](http://prng.di.unimi.it/random_real.c),
 leaves it to the CPU. 
-Setting the last bit to '1' by (u | 1) in random_real is essential. 
+Setting the last bit to '1' by (u | 1) in RandomReal is essential. 
 This prevents the IEEE 754 "ties to even" rule rounding downwards,
 if u ends with a '0' bit.
 Another essential point is, that the 64-bit
@@ -522,7 +523,6 @@ with rounding
 - P(f <= 0.5) = 0.5 + 2<sup>-54</sup>  
 - P(f < 0.5) = 0.5 - 2<sup>-55</sup>  
 - P(f = 0.5) = 2<sup>-54</sup> + 2<sup>-55</sup> ~ 2<sup>-53.4</sup> 
-
 
 
 #### 5.1 Conclusions of rounding 

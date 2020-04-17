@@ -27,12 +27,12 @@ This article presents,
 1. how to approximate the standard uniform distribution by an unevenly spaced discrete distribution,
 2. the concept of the complete uniform distribution of floating-point numbers in [0, 1),
 2. the concept of the perfect random floating-point number generator,
-3. the method of random bisection to draw random numbers from the distribution 2,
+3. the method of random bisection to draw random numbers from the complete uniform distribution,
 4. the modification of the random bisection method for rounding "real numbers",
-5. that the random bisection method implements the perfect random floating-point number generator,
-5. three different rounding algorithms producing the same result,
+5. the equivalence of the random bisection method and the perfect random floating-point number generator,
+5. three different rounding methods producing the same result,
 6. the effect of rounding in probabilities and distributions and
-8. a set of fast functions, which partly or fully implements the random bisection method.
+8. a set of fast functions, which partly or fully implement the random bisection method.
 
 
 The term _float_ is used for both general floating-point number and 
@@ -104,7 +104,6 @@ These intervals are also called _binade_'s, within which all floats have a same
 exponent in the IEEE 754 representation.
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
-
 
 _**The perfect random floating-point number generator**_      
 is defined as a 
@@ -353,16 +352,25 @@ The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 
 The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
 and it makes Float64_64 a real choice with 
-2.6 ns execution time, random number generation (xoroshiro128**) included. This 2.7 ns
-version is slightly modified and can be found in the package prng xoro.go file. Float64_64 is two
+2.4 ns execution time, random number generation (xoroshiro128**) included. This 2.4 ns
+version is modified, see below. Float64_64 is ~2
 times slower than the 53-bit divide, but it has 6.5 times more floats to give.
-Package prng has function Float64_64R, which is Float64_64 modified to rounding.
+
+```Go   
+    // faster Float64_64
+    z := uint64(bits.LeadingZeros64(urand)) + 1
+	if z <= 11 {  
+		return math.Float64frombits((1023 - z) << 52 | (urand << z) >> 12)
+	}
+	return float64(urand) / (1<<64)                                                   
+```
 
 Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all the normal floats in [0, 1).
 
 ```Go 
 func Float64_1024() float64 {
+
     hi := Uint64()
     if hi >= 1<<53 {  //99.9% of cases 
         return Float64_64(hi)
@@ -390,34 +398,35 @@ Float64_1024 returns zeros.
 These longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5, 
 if one try takes one nanosecond. In widely used applications or large parallel 
-simulations these 64 zeros are likely to happen. But not 128 or more zeros.
+simulations these 64 zeros may happen. But not 128 or more zeros.
 
-Float64_1024 is a fast 2.7 ns function, because 99.9% of cases are handled 
+Float64_1024 is a fast 2.6 ns function, because 99.9% of cases are handled 
 by Float64_64 with a single 64-bit random number.
 A specific function for 128 bits is not significantly faster.    
 
-An other implementation of a full accuracy random float function _random_real.c_ is 
+An other full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
 RandomReal is modified to fast Go code, but Float64_1024 with rounding is still ~2 x faster, 
 mainly because RandomReal needs two random uint64's. 
-This version returns 0 after 960 leading zeros.
+RandomReal returns 0 after 1024 leading zeros.
 
 ```Go
 func RandomReal() float64 {
 
 	hi := Uint64()
-	pow := float64(1<<64)
+	pow := 1.0
 	for hi == 0 { 
 		hi = Uint64() 
 		pow *= 1<<64
 	}
 	zeros := uint64(bits.LeadingZeros64(hi))
 	lo := Uint64()
-	hi = (hi << zeros) | (lo >> (64 - zeros))
-	return float64(hi | 1) / pow / float64(uint64(1 << zeros)))
+    hi = (hi << zeros) | (lo >> (64 - zeros))
+    f := float64(hi | 1) / (1<<64)
+	return  f / pow / float64(uint64(1 << zeros)))
 }
 ```
-#### 4.1 Functions and the random bisection
+#### 4.1 The random bisection algorithm in functions
 
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024.
@@ -441,8 +450,8 @@ Conclusion, the random bisection algorithm is easy to implement as a fast functi
 #### 4.2 Modifying functions for rounding     
 
 The functions Float64_64 and Float64_1024
-can be modified for rounding very simply. The modification for Float64_64
-is below. The zeros is the number of leading zeros in urand.
+can be modified for rounding very simply. 
+The zeros is the number of leading zeros in urand.
 
 ```Go 
     Replace

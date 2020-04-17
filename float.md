@@ -34,16 +34,14 @@ This article presents,
 6. the effect of rounding in probabilities and distributions and
 8. a set of fast functions, which partly or fully implements the random bisection method.
 
-This article is not organized well.
 
 The term _float_ is used for both general floating-point number and 
 the 64-bit [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754) 
-floating point number, which is also referenced by _float64_.
+floating-point number, which is also referenced by _float64_.
 A random source of 64 bits unsigned integers by the function Uint64() is
-assumed. The functions and code snippets presented are in Go language. The package prng
-of the original functions is github.com/pekkizen/prng.
+assumed. The functions and code snippets presented are in Go language. 
 
-### 2. Discretization of the uniform distribution in [0, 1)
+### 2. Floating-point discretization of the uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is uniform by definition,
@@ -92,9 +90,10 @@ Two adjacent floats differ only in the least significand bit.
 ULP is in this article used as a **property of a floating-point number**:
 - ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to the next bigger adjacent float.    
 
+
+In 
+[Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), ULP is defined as a property of a real number.
 In floating-point rounding, numbers within ULP(f) / 2 from f are rounded to f.
-For those interested in ULPs: 
-[Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), where ULP is defined as a property of a real number.
 
 The floats in [0, 1) (excluding subnormals) are exponentially distributed so that 
 - all the intervals 
@@ -217,7 +216,7 @@ eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after th
 Perfect generator in the truncate mode._**
 
 - **_The random bisection algoritm with rounding is equivalent to Perfect generator 
-in the round to nearest mode._**     
+in the round to the nearest mode._**     
 
 These claims ares quite obvious from the
 Float64Bisect code and Perfect generator's definition, but still may need a
@@ -232,11 +231,11 @@ The bit sequence provides a unique binary search path to the float.
 As an algorithm this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisections and finally finds its own search key as the significand
 bits of the float found. In this regard the random bisection
-doesn't compute the floats. It just find the right float and returns it. 
+doesn't compute the floats. It just finds the right float and returns it. 
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
 
-The random bisection is slow (250 ns) for use as a general 
+The random bisection is slow for use as a general 
 random number generator, but useful in validating other generators distributions.
 
 
@@ -268,7 +267,6 @@ spaced values with spacing 1/2<sup>53</sup>:
 [0, 1/2<sup>53</sup>, 2/2<sup>53</sup>, ... , (2<sup>53</sup>-1)/2<sup>53</sup>]. 
 In [1/2, 1) they are adjacent floats, every float is included. 
 These _dyadic rationals_ have a finite and unique float64 representation in [0, 1).
-
 The mapping from n to f is a bijective function with an inverse function
 ```Go   
     n = uint64(f * (1 << 53))
@@ -397,7 +395,6 @@ simulations these 64 zeros are likely to happen. But not 128 or more zeros.
 Float64_1024 is a fast 2.7 ns function, because 99.9% of cases are handled 
 by Float64_64 with a single 64-bit random number.
 A specific function for 128 bits is not significantly faster.    
-Package prng has function Float64_1024R, which is Float64_1024 modified to rounding.
 
 An other implementation of a full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
@@ -439,7 +436,7 @@ The other way around,
 - _**The random bisection with rounding implements the real number to float
 process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_ 
 
-The random bisection algorithm is simple to implement by practically fast functions.
+Conclusion, the random bisection algorithm is easy to implement as a fast function.
 
 #### 4.2 Modifying functions for rounding     
 
@@ -470,7 +467,7 @@ This prevents the IEEE 754 "ties to even" rule rounding downwards,
 if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
-The explicit rounding and exact computations make the first
+The explicit rounding makes the first
 method clearly faster.
 
 

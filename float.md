@@ -6,7 +6,7 @@ are permitted worldwide, without royalty, in any medium, provided
 the copyright notice is preserved and a reference to this article is  given.   
 
 
-## Generating Uniform Random Floating-Point Numbers
+## How to Generate Uniform Random Floating-Point Numbers
 
   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._
 
@@ -41,7 +41,7 @@ floating-point number, which is also referenced by _float64_.
 A random source of 64 bits unsigned integers by the function Uint64() is
 assumed. The functions and code snippets presented are in Go language. 
 
-### 2. Floating-point discretization of the uniform distribution in [0, 1)
+### 2. Floating-point discretization of the continuous uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
 If every float is given a same probability, the distribution is uniform by definition,
@@ -256,7 +256,8 @@ float probabilities so, that the resulting distribution comply with the
 discretization spacing condition.
 
 Almost always random floats are made by dividing a random integer by another integer.
-Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and working formula is
+Selecting the integer sizes varies, but for 64-bit numbers a simple, fast and recommended
+[(S.Vigna)](http://prng.di.unimi.it/) formula is
 ```Go
     n = Uint64() >> 11
     f = float64(n) / (1 << 53)  
@@ -352,17 +353,18 @@ The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 
 The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
 and it makes Float64_64 a real choice with 
-2.4 ns execution time, random number generation (xoroshiro128**) included. This 2.4 ns
+2.5 ns execution time, random number generation [(xoroshiro128**)](http://prng.di.unimi.it/) 
+included. This 2.5 ns
 version is modified, see below. Float64_64 is ~2
 times slower than the 53-bit divide, but it has 6.5 times more floats to give.
 
 ```Go   
-    // faster Float64_64
+    // a slightly faster Float64_64
     z := uint64(bits.LeadingZeros64(urand)) + 1
-	if z <= 11 {  
-		return math.Float64frombits((1023 - z) << 52 | (urand << z) >> 12)
-	}
-	return float64(urand) / (1<<64)                                                   
+    if z <= 11 {  
+        return math.Float64frombits((1023 - z) << 52 | (urand << z) >> 12)
+    }
+    return float64(urand) / (1<<64)                                                   
 ```
 
 Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
@@ -406,24 +408,24 @@ A specific function for 128 bits is not significantly faster.
 
 An other full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
-RandomReal is modified to fast Go code, but Float64_1024 with rounding is still ~2 x faster, 
+RandomReal is modified to fast Go code, but Float64_1024 with rounding is still over 2 x faster, 
 mainly because RandomReal needs two random uint64's. 
 RandomReal returns 0 after 1024 leading zeros.
 
 ```Go
 func RandomReal() float64 {
 
-	hi := Uint64()
-	pow := 1.0
-	for hi == 0 { 
-		hi = Uint64() 
-		pow *= 1<<64
-	}
-	zeros := uint64(bits.LeadingZeros64(hi))
-	lo := Uint64()
+    hi := Uint64()
+    pow := 1.0
+    for hi == 0 { 
+        hi = Uint64() 
+        pow *= 1<<64
+    }
+    zeros := uint64(bits.LeadingZeros64(hi))
+    lo := Uint64()
     hi = (hi << zeros) | (lo >> (64 - zeros))
     f := float64(hi | 1) / (1<<64)
-	return  f / pow / float64(uint64(1 << zeros)))
+    return  f / pow / float64(uint64(1 << zeros)))
 }
 ```
 #### 4.1 The random bisection algorithm in functions
@@ -464,7 +466,7 @@ The zeros is the number of leading zeros in urand.
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
-Rounding slows down Float64_64 and Float64_1024 ~10%.
+Rounding slows down Float64_64 and Float64_1024 less than 10%.
 
 The two rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 

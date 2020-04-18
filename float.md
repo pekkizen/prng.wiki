@@ -359,10 +359,10 @@ version is modified, see below. Float64_64 is ~2
 times slower than the 53-bit divide, but it has 6.5 times more floats to give.
 
 ```Go   
-    // a slightly faster Float64_64
+    // a faster Float64_64
     z := uint64(bits.LeadingZeros64(urand)) + 1
     if z <= 11 {  
-        return math.Float64frombits((1023 - z) << 52 | (urand << z) >> 12)
+        return math.Float64frombits((1023 - z) << 52 | urand << z >> 12)
     }
     return float64(urand) / (1<<64)                                                   
 ```
@@ -453,24 +453,27 @@ Conclusion, the random bisection algorithm is easy to implement as a fast functi
 
 The functions Float64_64 and Float64_1024
 can be modified for rounding very simply. 
-The zeros is the number of leading zeros in urand.
+The zeros is the number of leading zeros in urand and the f goes to [1/2, 1).
 
 ```Go 
     Replace
     f := float64((urand << zeros) >> 11) / (1<<53)  
     by 
-    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) // Float64_64 & Float64_1024
+    f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) 
     or 
+    f := math.Float64frombits(1022 << 52 | (urand << zeros >> 11 + 1) >> 1)
+    or
     f := float64((urand << zeros) | 1) / (1<<64)              // RandomReal                                 
 ```
 The first rounding method takes a 54-bit unsigned integer value, 
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
+The second method adds 1 to a 53-bit value and truncates it to a 52-bit significand.
 Rounding slows down Float64_64 and Float64_1024 less than 10%.
 
-The two rounding methods are equivalent, although they do not look like it.
+The three rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f. 
-The first method does the rounding explicitly and the RandomReal method,
+The first two methods do the rounding explicitly and the RandomReal method,
 [Campbell (2014)](http://prng.di.unimi.it/random_real.c),
 leaves it to the CPU. 
 Setting the last bit to '1' by (u | 1) in RandomReal is essential. 
@@ -478,8 +481,7 @@ This prevents the IEEE 754 "ties to even" rule rounding downwards,
 if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value divided by 2<sup>64</sup> starts with a '1' bit and the f goes to [1/2, 1].
-The explicit rounding makes the first
-method clearly faster.
+The explicit rounding makes the first two methods clearly faster.
 
 
 ### 5. The effect of rounding

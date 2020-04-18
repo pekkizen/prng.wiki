@@ -75,7 +75,7 @@ The equivalence P(f = f<sub>k</sub>) =  the space f<sub>k</sub> occupies in the 
 is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, like floating point numbers, this is
 a necessary condition.      
-- _**Every random number in a proper discretization of the standard uniform distribution must have 
+_**Every random number in a proper discretization of the standard uniform distribution must have 
 a probability equal to the space it occupies in [0, 1)**._    
 
 This condition doesn't depend on the spacing and [0, 1) can
@@ -215,10 +215,10 @@ A generator capable to produce a zero sequence of length n, must have
 at least n bits of internal state 
 [(Vigna)](http://prng.di.unimi.it/).
 
-&nbsp; &nbsp;&nbsp; &nbsp; **_The random bisection algoritm without rounding is equivalent to
+**_The random bisection algoritm without rounding is equivalent to
 Perfect generator in the truncate mode._**
 
-&nbsp; &nbsp;&nbsp; &nbsp; **_The random bisection algoritm with rounding is equivalent to Perfect generator 
+**_The random bisection algoritm with rounding is equivalent to Perfect generator 
 in the round to the nearest mode._**     
 
 These claims ares quite obvious from the
@@ -439,22 +439,22 @@ func RandomReal() float64 {
 #### 4.1 The random bisection algorithm in functions
 
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
-and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024.      
-&nbsp; &nbsp;&nbsp; &nbsp; _**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.   
+and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024:      
+_**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.   
 
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
-Float64Bisect with rounding returns the same floats as RandomReal.       
-&nbsp; &nbsp;&nbsp; &nbsp; _**Function RandomReal implements the random bisection with rounding algoritm**_.    
+Float64Bisect with rounding returns the same floats as RandomReal:       
+_**Function RandomReal implements the random bisection with rounding algoritm**_.    
 
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
 The other way around,        
-&nbsp; &nbsp;&nbsp; &nbsp; _**The random bisection with rounding implements the real number to float
+_**The random bisection with rounding implements the real number to float
 process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_ 
 
-Conclusion, the random bisection algorithm is easy to implement as a fast function.
+Conclusion, the random bisection algorithm is possible to implement as a fast function.
 
 #### 4.2 Modifying functions for rounding     
 
@@ -554,7 +554,7 @@ If the rounding is properly done by selecting the bigger one from the two adjace
 by the next incoming bit = '1', we get a more accurate binary desimal to
 floating-point encoding as a nice bonus, but this is not necessary.       
 
-&nbsp; &nbsp;&nbsp; &nbsp; **_Rounding a number properly and "rounding" by random produce the same distribution._**
+**_Rounding a number properly and "rounding" by random produce the same distribution._**
 
 From two adjacent floats we can select the smaller one or either one 
 by random. It is not clear, which selection produces better discretization of 

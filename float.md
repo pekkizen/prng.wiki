@@ -130,28 +130,28 @@ and it is the maximal accurate floating-point discretization of
 the standard uniform distribution.
 However, by most definitions this discrete distribution is not uniform,
 because of uneven spacing and unequal probabilities. 
+The drawing random numbers from this distribution can be adjusted for 
+rounding, i.e. to implement Perfect generator in the round to nearest mode.
 
 
 It is simple to draw random numbers from the complete uniform distribution of floats, 
 even with fast functions. 
-Here is a kind of point of view shift: drawing numbers from
-a uniform distribution of floats vs. computing floats 
+Here is a kind of point of view shift: draw numbers from
+a uniform distribution of floats vs. compute floats 
 with the standard uniform distribution. 
 The concept of uniform distribution of floats in [0, 1) and drawing random numbers from it,
 seems to be hard to find anywhere. 
-The drawing random numbers from this distribution can be adjusted for 
-rounding, i.e. to implement  Perfect generator in the round to nearest mode.
-
 [Goualard (2020)](https://hal.archives-ouvertes.fr/hal-02427338/document)
 uses expression _to compute floating-point numbers with a standard uniform distribution_.
-
 [Downey (2007)](http://allendowney.com/research/rand/downey07randfloat.pdf)
 generates _uniformly-distributed pseudo-random floating-point values in the range [0; 1]_
 and chooses _floating-point values in the range such that the
 probability that a given value is chosen is proportional to the distance between
 it and its two neighbors,_ but don't explain why to choose this way. 
 
-### 3. Random bisection
+
+
+### 3. The random bisection
 We can draw an any length finite approximation of a real number from the standard 
 uniform distribution by random bisection:
 - Split the interval [0, 1) into two equal length halves. Select either one by random
@@ -209,7 +209,7 @@ func Float64Bisect(round bool) float64 {
 }
 ```
 Float64Bisect can return every float in [0, 1),
-eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.  
+eg. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
 This requires an Uint64() function capable of generating 1074 sequential zeros.
 A generator capable to produce a zero sequence of length n, must have 
 at least n bits of internal state 
@@ -277,7 +277,7 @@ The mapping from n to f is a bijective function with an inverse function
 ```
 This 53-bit divide method gives the greatest possible number (2<sup>53</sup>) of evenly 
 spaced and equally likely floats in [0, 1). For a more accurate distribution, an uneven
-spacing must be used.
+spacing must be used in [0, 1/2).
 
 An alternative method is to explicitly construct a 64-bit representation of a float64 
 in [1, 2), take it as a float64 and subtract 1. The number 1023 goes to the exponent bits and
@@ -332,7 +332,7 @@ The probability mass function is
 - Δ<sub>k</sub> is one ULP in [2<sup>-12</sup>, 1) and
 - Δ<sub>k</sub> is 2<sup>-64</sup> in [0, 2<sup>-12</sup>) 
 
-The probability Δ<sub>k</sub> is a function of the number of leading zeros in the random 64-bit value.
+The probability Δ<sub>k</sub> is a function of the number of leading zeros in the random 64-bit value
 
 - Δ<sub>k</sub> = ULP(f<sub>k</sub>) = 2<sup>-53</sup> x 2<sup>-zeros</sup> &nbsp; &nbsp;&nbsp; &nbsp;0 <= zeros <= 11
 
@@ -407,7 +407,7 @@ if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64_1024.
-It is able to return 0, but this never happens.
+With a generator capable to give 1075 zeros, Float64_1024 is able to return 0, but this never happens.
 
 
 Float64_1024 is a fast 2.6 ns function, because 99.95% of cases are handled 
@@ -440,8 +440,7 @@ func RandomReal() float64 {
 
 In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
 and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024:      
-_**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.   
-
+_**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.       
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
@@ -468,6 +467,7 @@ The zeros is the number of leading zeros in urand and the f goes to [1/2, 1).
     by 
     f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) 
     or 
+    zeros++
     f := math.Float64frombits(1022 << 52 | (urand << zeros >> 11 + 1) >> 1)
     or
     f := float64((urand << zeros) | 1) / (1<<64)              // RandomReal                                 
@@ -510,7 +510,7 @@ with rounding
 The change in the probabilities make sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
 The probability is the same as the probability of getting a f = f<sub>k</sub> 
-by Perfect generator's round to nearest mode.
+by Perfect generator's round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
 where the number of leading zeros change in the the random bit stream. 
@@ -520,7 +520,7 @@ The points are
 The points are 2<sup>52</sup> floats apart of each other.
 At these points f<sub>k</sub>
 - ULP(f<sub>k-1</sub>) = ULP(f<sub>k</sub>) / 2 and
-- P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>) / 4 + ULP(f<sub>k</sub> / 2 = 3/4 x ULP(f<sub>k</sub>)
+- P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>) / 4 + ULP(f<sub>k</sub>) / 2 = 3/4 x ULP(f<sub>k</sub>)
 
 The rounding takes 1/4 of the probability from these points and the sum of the taken
 probability is carried up and assigned to the 1.
@@ -552,7 +552,9 @@ probabilities. Perfect generator essentially do this in the round to the nearest
 
 If the rounding is properly done by selecting the bigger one from the two adjacent floats
 by the next incoming bit = '1', we get a more accurate binary desimal to
-floating-point encoding as a nice bonus, but this is not necessary.       
+floating-point encoding as a nice bonus, but this is not necessary.
+The proper rounding is however simple and compatible way to do the
+selection in different functions.     
 
 **_Rounding a number properly and "rounding" by random produce the same distribution._**
 

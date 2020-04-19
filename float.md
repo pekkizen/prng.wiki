@@ -97,11 +97,17 @@ In floating-point rounding, numbers within ULP(f) / 2 from f are rounded to f.
 
 The floats in [0, 1) (excluding subnormals) are exponentially distributed so that 
 - all the intervals 
-[1/2<sup>k+1</sup>, 1/2<sup>k</sup>), &nbsp; 0 <= k <= 1021, 
-have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+k</sup>. 
+[1/2<sup>n+1</sup>, 1/2<sup>n</sup>), &nbsp; 0 <= n <= 1021, &nbsp;
+have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup> and
 
-These intervals are also called _binade_'s, within which all floats have a same
-exponent in the IEEE 754 representation.
+- for all floats the relative difference 
+(f<sub>k+1</sub> - f<sub>k</sub>) / f<sub>k</sub> = ULP(f<sub>k</sub>) / f<sub>k</sub>
+&nbsp; is in &nbsp; [1/2<sup>-53</sup>, 1/2<sup>-52</sup>].
+
+
+The relative difference gives an upper bound on the relative error due to rounding. 
+In this context one or the other end of the interval is called 
+[machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the floats in [0, 1).
 

@@ -100,7 +100,7 @@ The floats in [0, 1) (excluding subnormals) are exponentially distributed so tha
 [1/2<sup>n+1</sup>, 1/2<sup>n</sup>), &nbsp; 0 <= n <= 1021, &nbsp;
 have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup> and
 
-- for all floats the relative difference 
+- for all floats, the relative difference 
 (f<sub>k+1</sub> - f<sub>k</sub>) / f<sub>k</sub> = ULP(f<sub>k</sub>) / f<sub>k</sub>
 &nbsp; is in &nbsp; [1/2<sup>-53</sup>, 1/2<sup>-52</sup>].
 
@@ -314,11 +314,11 @@ spaced distribution in [0, 2<sup>-12</sup>) is returned.
 func Float64_64(urand uint64) float64 {
 
     zeros := uint64(bits.LeadingZeros64(urand))
-    if zeros > 10 { 
-        return float64(urand) / (1<<64)             // the result is in [0, 2^-11)
+    if zeros <= 10 { 
+        f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
+        return f / float64(uint64(1 << zeros))       
     }                                                
-    f := float64((urand << zeros) >> 11) / (1<<53)  // f goes to [1/2, 1)
-    return f / float64(uint64(1 << zeros))          
+    return float64(urand) / (1<<64)                     // the result is in [0, 2^-11)     
 }                                                   
 ```
 In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
@@ -360,22 +360,13 @@ This simple algorithm can produce every float in 99.975% of the length of the un
 and the rest 0.025% has an even spacing of 2<sup>-64</sup>. 
 The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>) has been criticized.
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
+The distribution has 6.5 times more floats than the 53-bit divide method.
 
 The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64) 
 and it makes Float64_64 a real choice with 
 2.5 ns execution time, random number generation [(xoroshiro128**)](http://prng.di.unimi.it/) 
-included. This 2.5 ns
-version is modified, see below. Float64_64 is ~2
-times slower than the 53-bit divide, but it has 6.5 times more floats to return.
+included. This 2.5 ns version is modified, see Float64_117 below. 
 
-```Go   
-    // a faster Float64_64
-    z := uint64(bits.LeadingZeros64(urand)) + 1
-    if z <= 11 {  
-        return math.Float64frombits((1023 - z) << 52 | urand << z >> 12)
-    }
-    return float64(urand) / (1<<64)                                                   
-```
 
 Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all the normal floats in [0, 1).
@@ -383,19 +374,18 @@ implements the uniform distribution of all the normal floats in [0, 1).
 ```Go 
 func Float64_1024() float64 {
 
-    hi := Uint64()
-    if hi >= 1<<52 {  //99.95% of cases 
-        return Float64_64(hi)
+    u := Uint64()
+    if u >= 1<<52 {  //99.95% of cases 
+        return Float64_64(u)
     } 
     pow := 1.0
-    for hi == 0 { 
-        hi = Uint64() 
+    for u == 0 { 
+        u = Uint64() 
         pow *= 1<<64
     } 
-    lo := x.Uint64()
-    zeros := uint64(bits.LeadingZeros64(hi))
-    hi = (hi << zeros) | (lo >> (64 - zeros))
-    f := float64(hi >> 11) / (1<<53)                // f goes to [1/2, 1)
+    zeros := uint64(bits.LeadingZeros64(u))
+    u = u << zeros | x.Uint64() > (64 - zeros)
+    f := float64(u >> 11) / (1<<53)                // f goes to [1/2, 1)
     return  f / pow / float64(uint64(1 << zeros)))  // divide by 2^all_zeros
 }
 ```
@@ -416,14 +406,35 @@ Only a very small fraction of the floats in the full distribution are ever retur
 With a generator capable to give 1075 zeros, Float64_1024 is able to return 0, but this never happens.
 
 
-Float64_1024 is a fast 2.6 ns function, because 99.95% of cases are handled 
+Float64_1024 is a fast 2.7 ns function, because 99.95% of cases are handled 
 by Float64_64 with a single 64-bit random number.
-A specific function for 128 bits is not significantly faster.    
+
+Float64_117 is  specific function for max two random uint64's. 
+In a test loop it is as fast as Float64_64. The first 5 lines are Float64_64 coded
+slightly more efficiently.
+
+```Go
+func Float64_117() float64 {
+
+    u := Uint64()
+    z := uint64(bits.LeadingZeros64(u)) + 1
+    if z <= 11 {  
+        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
+    }
+    z--
+    u = u << z | Uint64() >> (64 - z)
+    return math.Float64frombits((1022 - z) << 52 | u << 1 >> 12)
+}
+```
+In [2<sup>-65</sup>, 1) the Float64_117 distribution is complete, every float is included.
+In [0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-117</sup>. 
+An accuracy exceeding this is probably never needed. The distribution has 33 times more
+floats than the 53-bit divide method.
 
 An other full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
-RandomReal is modified to fast Go code, but Float64_1024 with rounding is still over 2 x faster, 
-mainly because RandomReal needs two random uint64's. 
+Function RandomReal is random_real.c modified to fast Go code, but Float64_1024 with 
+rounding is still over 2 x faster, mainly because RandomReal needs two random uint64's. 
 RandomReal returns 0 after 1024 leading zeros.
 
 ```Go
@@ -473,8 +484,7 @@ The zeros is the number of leading zeros in urand and the f goes to [1/2, 1).
     by 
     f := float64(((urand << zeros) >> 10 + 1) >> 1) / (1<<53) 
     or 
-    zeros++
-    f := math.Float64frombits(1022 << 52 | (urand << zeros >> 11 + 1) >> 1)
+    f := math.Float64frombits(1022 << 52 | (urand << (zeros+1) >> 11 + 1) >> 1)
     or
     f := float64((urand << zeros) | 1) / (1<<64)              // RandomReal                                 
 ```

@@ -134,7 +134,7 @@ distributions. The CDF and probability mass function are
 The distribution implements Perfect generator in the truncate mode
 and it is the maximal accurate floating-point discretization of 
 the standard uniform distribution.
-However, by most definitions this discrete distribution is not uniform,
+However, by most definitions this discrete distribution itself is not uniform,
 because of uneven spacing and unequal probabilities. 
 The drawing random numbers from this distribution can be adjusted for 
 rounding, i.e. to implement Perfect generator in the round to nearest mode.
@@ -191,12 +191,12 @@ func Float64Bisect(round bool) float64 {
         u := Uint64()
         for b := 0; b < 64; b++ {
             
-            if u & (1<<63) != 0 {         // take the leftmost bit of u
-                left = mean               // '1' bit -> take the right half, big numbers					
+            if u & (1<<63) != 0 {       // take the leftmost bit of u
+                left = mean             // '1' bit -> select the right half, big numbers					
             } else {
-                right = mean              // '0' bit -> take the left half, small numbers					
+                right = mean            // '0' bit -> select the left half, small numbers					
             }
-            u <<= 1                       // shift u one bit to the left
+            u <<= 1                     // shift u one bit to the left
             mean = (left + right) / 2
             if mean == left || mean == right { // right - left = 1 ULP
                 if !round {
@@ -281,7 +281,7 @@ The mapping from n to f is a bijective function with an inverse function
 ```Go   
     n = uint64(f * (1 << 53))
 ```
-This 53-bit divide method gives the greatest possible number (2<sup>53</sup>) of evenly 
+This **_53-bit divide method_** gives the greatest possible number (2<sup>53</sup>) of evenly 
 spaced and equally likely floats in [0, 1). For a more accurate distribution, an uneven
 spacing must be used in [0, 1/2).
 
@@ -305,7 +305,7 @@ which gives the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros. 
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
-Function Float64_64 uses leading zeros (<= 11) and the following '1' bit to select 
+Function **_Float64_64_** uses leading zeros (<= 11) and the following '1' bit to select 
 an evenly spaced float interval and
 the rest 52 bits as the float significand bits. If leading zeros > 11, a float from an evenly
 spaced distribution in [0, 2<sup>-12</sup>) is returned.
@@ -368,7 +368,7 @@ and it makes Float64_64 a real choice with
 included. This 2.5 ns version is modified, see Float64_117 below. 
 
 
-Function Float64_1024 expands the leading zeros concept to an arbitrary number of zeros and
+Function **_Float64_1024_** expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all the normal floats in [0, 1).
 
 ```Go 
@@ -409,7 +409,7 @@ With a generator capable to give 1075 zeros, Float64_1024 is able to return 0, b
 Float64_1024 is a fast 2.7 ns function, because 99.95% of cases are handled 
 by Float64_64 with a single 64-bit random number.
 
-Float64_117 is  specific function for max two random uint64's. 
+Function **_Float64_117_** is a specific function for max two random uint64's. 
 In a test loop it is as fast as Float64_64. The first 5 lines are Float64_64 coded
 slightly more efficiently.
 
@@ -433,7 +433,7 @@ floats than the 53-bit divide method.
 
 An other full accuracy random float function _random_real.c_ is 
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c). 
-Function RandomReal is random_real.c modified to fast Go code, but Float64_1024 with 
+Function **_RandomReal_** is random_real.c modified to fast Go code, but Float64_1024 with 
 rounding is still over 2 x faster, mainly because RandomReal needs two random uint64's. 
 RandomReal returns 0 after 1024 leading zeros.
 

@@ -289,7 +289,7 @@ decimal with an implicit '1' bit as the whole part: 1.u is a number in
 
 The formula for f is equivalent to 52-bit divide f = float64(u) / (1 << 52) and
 gives only every second float compared to the 53-bit divide. 
-All floats end with a '0' bit.
+All float significands end with a '0' bit.
 On the test setup the explicit method is not faster. 
 The division by power of two (1 << 53) is a fast operation, which
 takes the same time as the multiplication by the constant 1.0 / (1 << 53), 
@@ -374,7 +374,7 @@ implements the uniform distribution of all the normal floats in [0, 1).
 
 ```Go 
 func Float64_1024() float64 {
-    u := x.Uint64()
+    u := Uint64()
     z := uint64(bits.LeadingZeros64(u)) + 1
     if z <= 12 {                                // 99.95% of cases 
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
@@ -382,11 +382,11 @@ func Float64_1024() float64 {
     z--
     pow := 1.0
     for u == 0 { 
-        u = x.Uint64() 
+        u = Uint64() 
         z = uint64(bits.LeadingZeros64(u))
         pow *= 1<<64
     }
-    u = u << z | x.Uint64() > (64 - z)
+    u = u << z | Uint64() > (64 - z)
     f := float64(u >> 11) / (1<<53)             // f goes to [1/2, 1)
     return  f / pow / float64(uint64(1 << z)))  // divide by 2^all_zeros
 }
@@ -447,7 +447,7 @@ func RandomReal() float64 {
         pow *= 1<<64
     }
     z := uint64(bits.LeadingZeros64(u))
-    u = u << z | x.Uint64() >> (64 - z)
+    u = u << z | Uint64() >> (64 - z)
     f := float64(u | 1) / (1<<64)                // f goes to [1/2, 1)
     return f / (pow * float64(uint64(1 << z)))   // divide by 2^all_zeros
 }

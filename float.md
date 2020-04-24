@@ -1,9 +1,9 @@
 
 Copyright (c) 2020, Pekka Pulkkinen
 
-Copying and distribution of this article, ideas and source code    
-are permitted worldwide, without royalty, in any medium, provided    
-the copyright notice is preserved and a reference to this article is  given.   
+Copying and distribution of this article, ideas and source code
+are permitted worldwide, without royalty, in any medium, provided
+the copyright notice is preserved and a reference to this article is  given.
 
 ## How to Generate Uniform Random Floating-Point Numbers
 
@@ -16,7 +16,7 @@ _Software offering the most methods
 to compute random integers will almost always provide only one means to obtain
 random floats, namely through the division of some random integer by another integer_...
 _Many studies are devoted to the analysis of RNGs producing integers; they
-are much fewer to consider RNGs producing 
+are much fewer to consider RNGs producing
 floats._
 
 This article presents,
@@ -31,7 +31,7 @@ This article presents,
 8. the effect of rounding in probabilities and distributions and
 9. a set of fast functions, which partly or fully implement the random bisection method.
 
-The term _float_ is used for both general floating-point number and 
+The term _float_ is used for both general floating-point number and
 the 64-bit [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754)
 floating-point number, which is also referenced by_float64_.
 A random source of 64 bits unsigned integers by the function Uint64() is
@@ -48,12 +48,12 @@ by its _cumulative distribution function (CDF)_
 
 - F(x) = P(r <= x) = x
 
-This distribution is called the _standard uniform distribution_. In a continuos 
-uniform distribution a random variable has the same probability 
-within all subintervals of the same size. 
+This distribution is called the _standard uniform distribution_. In a continuos
+uniform distribution a random variable has the same probability
+within all subintervals of the same size.
 
 Random numbers k = 1, 2, ... n, each with probability 1/n, can be mapped
-to a _discrete uniform distribution_ of random variables f<sub>k</sub> in [0, 1) by 
+to a _discrete uniform distribution_ of random variables f<sub>k</sub> in [0, 1) by
 
 - f<sub>k</sub> = (k-1) / n  &nbsp; &nbsp; &nbsp; f<sub>k</sub> = 0, 1, ... (n-1)/n.
 
@@ -63,7 +63,7 @@ The points f<sub>k</sub> have a CDF
 
 _The probability mass function_ is
 
-- P(f = f<sub>k</sub>) = P(f <= f<sub>k</sub>) - P(f <= f<sub>k-1</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = 1/n 
+- P(f = f<sub>k</sub>) = P(f <= f<sub>k</sub>) - P(f <= f<sub>k-1</sub>) = f<sub>k+1</sub> - f<sub>k</sub> = 1/n
  &nbsp; &nbsp; &nbsp; where P(f <= f<sub>0</sub>) = f<sub>1</sub> = 0
 
 The probability of f<sub>k</sub> is the same as its distance to the next number.
@@ -74,11 +74,11 @@ is trivial for an evenly spaced distribution.
 For an unevenly spaced distribution, like floating point numbers, this is
 a necessary condition.
 
-- _**Every random number in a proper discretization of the standard uniform distribution must have 
+- _**Every random number in a proper discretization of the standard uniform distribution must have
 a probability equal to the space it occupies in [0, 1)**._
 
 This condition doesn't depend on the spacing and [0, 1) can
-be divided to subintervals of different, even or uneven, spacings. 
+be divided to subintervals of different, even or uneven, spacings.
 
 In measuring floating point number distances, the concept of
 [_ULP_](https://en.wikipedia.org/wiki/Unit_in_the_last_place)
@@ -88,7 +88,7 @@ The gap between two adjacent floats is 1 ULP.
 Two adjacent floats differ only in the least significand bit.
 ULP is in this article used as a **property of a floating-point number**:
 
-- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to the next bigger adjacent float.    
+- ULP(f<sub>k</sub>) = f<sub>k+1</sub> - f<sub>k</sub> &nbsp; &nbsp; the distance to the next bigger adjacent float.
 
 In
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), ULP is defined as a property of a real number.
@@ -104,7 +104,7 @@ have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup>
 (f<sub>k+1</sub> - f<sub>k</sub>) / f<sub>k</sub> = ULP(f<sub>k</sub>) / f<sub>k</sub>
 &nbsp; is in &nbsp; [1/2<sup>-53</sup>, 1/2<sup>-52</sup>].
 
-The relative difference gives an upper bound on the relative error due to rounding. 
+The relative difference gives an upper bound on the relative error due to rounding.
 In this context one or the other end of the interval is called
 [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
@@ -156,14 +156,14 @@ it and its two neighbors,_ but don't explain why to choose this way.
 
 ### 3. The random bisection
 
-We can draw an any length finite approximation of a real number from the standard 
+We can draw an any length finite approximation of a real number from the standard
 uniform distribution by random bisection:
 
 - Split the interval [0, 1) into two equal length halves. Select either one by random
 and repeat with the selected half. Stop when the interval length is less
 than desired accuracy. Return the interval middle value.
 
-Function **_Float64Bisect_** implements the random bisection for floats and  an arbitrary 
+Function **_Float64Bisect_** implements the random bisection for floats and  an arbitrary
 length random bit sequence.
 It stops after the interval is one ULP and cannot
 be splitted anymore. Every float in [0, 1) has a possibility to be selected.
@@ -182,7 +182,7 @@ Without rounding the smaller float is always selected, which
 ensures, that we never get a 1. With rounding the bigger one is selected,
 if the next incoming bit is '1'. This brings 1 to the distribution.
 The IEEE 754 rounded mean of two adjacent floats cannot be used,
-because its last significand bit is always '0'.
+because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
 func Float64Bisect(round bool) float64 {
@@ -208,7 +208,7 @@ func Float64Bisect(round bool) float64 {
                 }
                 if u & (1<<63) != 0 {          // take the rounding bit
                     return right               // '1' bit -> round up
-                } 
+                }
                 return left                    // '0' bit -> round down
             }
        }
@@ -246,7 +246,7 @@ doesn't compute the floats. It just finds the right float and returns it.
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
 
-The random bisection is slow for use as a general 
+The random bisection is slow for use as a general
 random number generator, but useful in validating other generators distributions.
 
 ### 4. Functions for a uniformly distributed float64 in [0, 1)
@@ -317,7 +317,7 @@ spaced distribution in [0, 2<sup>-12</sup>) is returned.
 func Float64_64() float64 {
     u := Uint64()
     zeros := uint64(bits.LeadingZeros64(u))
-    if zeros <= 10 { 
+    if zeros <= 10 {
         f := float64(u << zeros >> 11) / (1<<53)  // f goes to [1/2, 1)
         return f / float64(uint64(1 << zeros))
     }
@@ -339,9 +339,9 @@ If u = 0, Float64frombits((1023-65) << 52 | 0) returns 2^-65, not 0.
 ```
 
 In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
-In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>. 
+In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>.
 Each leading zero doubles the float density and halves the individual float probability.
-Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more 
+Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more
 floats to select in a same length interval. The probabilities and distributions below are
 given for a floating-point number f.
 
@@ -442,13 +442,13 @@ func Float64_117() float64 {
     }
     z--
     u = u << z | Uint64() >> (64 - z)
-    return math.Float64frombits((1022 - z) << 52 | u << 1 >> 12)
+    z--
+    return float64(u >> 11) / (1<<54) / float64(uint64(1 << z))
 }
 ```
 
 In [2<sup>-65</sup>, 1) the Float64_117 distribution is complete, every float is included.
 In (0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-117</sup>.
-The smallest value returned is 2^-118.
 An accuracy exceeding this is probably never needed. The distribution has 33 times more
 floats than the 53-bit divide method.
 
@@ -464,8 +464,8 @@ RandomReal returns 0 after 1024 leading zeros.
 func RandomReal() float64 {
     u := Uint64()
     pow := 1.0
-    for u == 0 { 
-        u = x.Uint64() 
+    for u == 0 {
+        u = x.Uint64()
         pow *= 1<<64
     }
     z := uint64(bits.LeadingZeros64(u))
@@ -558,7 +558,7 @@ The probability is the same as the probability of getting a f = f<sub>k</sub>
 by Perfect generator's round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
-where the number of leading zeros change in the the random bit stream. 
+where the number of leading zeros change in the the random bit stream.
 The points are
 
 - 1/2, 1/4, 1/8, ... 2<sup>-1022</sup> and 0.
@@ -575,7 +575,7 @@ The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
 The cumulative distribution function is shifted 0.5 ULPs forward.
-The probability f <= f<sub>k</sub>  is now the same as the probability 
+The probability f <= f<sub>k</sub>  is now the same as the probability
 of getting a f <= f<sub>k</sub> by Perfect generator's round to nearest mode.
 
 The distributions at 0.5 are, without rounding
@@ -590,8 +590,7 @@ with rounding
 - P(f < 0.5) = 0.5 - 2<sup>-55</sup>  
 - P(f = 0.5) = 2<sup>-54</sup> + 2<sup>-55</sup> ~ 2<sup>-53.4</sup>
 
-
-#### 5.1 Conclusions of rounding 
+#### 5.1 Conclusions of rounding
 
 Interpreting the random bit stream as a binary desimal and properly
 rounding it to the nearest floating-point number may feel like
@@ -628,8 +627,8 @@ as described in this article.
 
 The core function presented is
 Float64_64, which is a small and fast function, an extension of the 53-bit
-divide method. At the cost of ~twice the 53-bit divide, it can return every float in 
-99.975% of the length of the unit interval 
+divide method. At the cost of ~twice the 53-bit divide, it can return every float in
+99.975% of the length of the unit interval
 and near zero it has 2048 x denser distribution than the 53-bit divide.
 
 Claims and numbers in this article have still to be checked and tested.

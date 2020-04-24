@@ -22,7 +22,7 @@ floats._
 
 This article presents,
 
-1. how to approximate the standard uniform distribution by an unevenly spaced discrete distribution,
+1. how to discretize the standard uniform distribution by floating-point numbers,
 2. the concept of the complete uniform distribution of floating-point numbers in [0, 1),
 2. the concept of the perfect random floating-point number generator,
 3. the method of random bisection to draw random numbers from the complete uniform distribution,
@@ -195,15 +195,15 @@ func Float64Bisect(round bool) float64 {
             mean = (left + right) / 2
             if mean == left || mean == right { // right - left = 1 ULP
                 if !round {
-                    return left                // no rounding
+                    return left                // no rounding, truncate down
                 }
                 if b == 63 {
                     u = x.Uint64()
                 }
-                if u & (1<<63) != 0 {          
+                if u & (1<<63) != 0 {          // take the rounding bit          
                     return right               // '1' bit -> round up								
                 } 
-                return left
+                return left                    // '0' bit -> round down
             }
        }   
     }   
@@ -289,6 +289,7 @@ decimal with an implicit '1' bit as the whole part: 1.u is a number in
 
 The formula for f is equivalent to 52-bit divide f = float64(u) / (1 << 52) and
 gives only every second float compared to the 53-bit divide. 
+All floats end with a '0' bit.
 On the test setup the explicit method is not faster. 
 The division by power of two (1 << 53) is a fast operation, which
 takes the same time as the multiplication by the constant 1.0 / (1 << 53), 
@@ -312,9 +313,10 @@ func Float64_64() float64 {
     return float64(u) / (1<<64)                   // the result is in [0, 2^-11)     
 }                                                   
 ```
-This is a slightly faster, equivalent version by explicitly building the float.
+Below is a slightly faster, equivalent version by explicitly building the float.
 Especially, it has an evenly spaced distribution in [0, 2^-12), 
-although it doesn't look like having it. If u = 0 Float64frombits returns 2^-65, not 0.
+although this is not very evident from the two code lines.
+If u = 0 Float64frombits returns 2^-65, not 0.
 ```Go 
     u := x.Uint64()
     if u == 0 { return 0 }                   // take off, if 0 is not definitely wanted.

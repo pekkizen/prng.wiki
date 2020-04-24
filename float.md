@@ -308,28 +308,23 @@ which gives the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros.
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
-Function **_Float64_64_** uses leading zeros (<= 11) and the following '1' bit to select
-an evenly spaced float interval and
-the rest 52 bits as the float significand bits. If leading zeros > 11, a float from an evenly
-spaced distribution in [0, 2<sup>-12</sup>) is returned.
+Function **_Float64_64_** uses leading zeros to scale down the result. The 'u == 0' condition
+in fact checks for 64 leading zeros, because uint64(1 << 64) = 0.
 
 ```Go
 func Float64_64() float64 {
     u := Uint64()
-    zeros := uint64(bits.LeadingZeros64(u))
-    if zeros <= 10 {
-        f := float64(u << zeros >> 11) / (1<<53)  // f goes to [1/2, 1)
-        return f / float64(uint64(1 << zeros))
-    }
-    return float64(u) / (1<<64)                   // the result is in [0, 2^-11)
+    if u == 0 { return 0 }
+    z := uint64(bits.LeadingZeros64(u))
+    return float64(u << z >> 11) / (1<<53) / float64(uint64(1 << z))
 }
 ```
 
 Below is a slightly faster, equivalent function by explicitly building the float.
-It has the same evenly spaced distribution in [0, 2^-12),
-although this is not very evident from the two code lines.
-Given a same uint64, both functions return a same float.
+Given a same uint64, both functions return a same float,
+although this is not very evident from the code lines.
 If u = 0, Float64frombits((1023-65) << 52 | 0) returns 2^-65, not 0.
+Here the 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
 
 ```Go
     u := Uint64()

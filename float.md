@@ -308,8 +308,8 @@ which gives the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros.
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
-Function **_Float64_64_** uses leading zeros to scale down the result. The 'u == 0' condition
-in fact checks for 64 leading zeros, because uint64(1 << 64) = 0.
+Function **_Float64_64_** is an _extended divide method_, which uses leading zeros to scale down the result.
+The 'u == 0' condition in fact checks for 64 leading zeros, because uint64(1 << 64) = 0.
 
 ```Go
 func Float64_64() float64 {
@@ -504,41 +504,46 @@ Conclusion, the random bisection algorithm is possible to implement as a fast fu
 
 #### 4.2 Modifying functions for rounding
 
-
+Rounding is relatively simple and cheap to implement in the Float64_x
+functions presented. Below is are unrounded formulas and corresponding
+rounding formulas. The fk are unrounded and rk rounded floats produced.
 
 ```Go
     u = x.Uint64()
     z = uint64(bits.LeadingZeros64(u))
-    powz = float64(uint64(1 << z))                     // we assume z < 64
+    powz = float64(uint64(1 << z))                 // we assume z < 64
 
-    f1 = float64(u << z >> 11) / (1<<53) / powz        // Extended divide method
-    u = u << z >> 10 + 1                               // add 1 to 54-bit value
-    u >>= 1                                            // truncate to 53-bit value
+    u = u << z >> 11                               // Extended divide method
+    f1 = float64(u) / (1<<53) / powz
+
+    u = u << z >> 10 + 1                           // add 1 to 54-bit value
+    u >>= 1                                        // truncate to 53-bit value
     r1 = float64(u) / (1<<53) / powz
 
-    z += 1                                             // Explicit method
+    z += 1                                         // Explicit method
     u = (1023 - z) << 52 | (u << z >> 12)
     f2 = math.Float64frombits(u)
-    u = ((1023 - z) << 53 | (u << z >> 11)) + 1        // add 1 to 64-bit value
-    u >>= 1                                            // truncate to 63-bit value
+
+    u = ((1023 - z) << 53 | (u << z >> 11)) + 1    // add 1 to 64-bit value
+    u >>= 1                                        // truncate to 63-bit value
     r2 = math.Float64frombits(u)
 
-    r3 = float64(u << z | 1) / (1<<64) / powz          // RandomReal rounding method
-                                                       // Set the last bit of 64-bit value to 1
+    r3 = float64(u << z | 1) / (1<<64) / powz      // RandomReal rounding method
+                                                   // Set the last bit of 64-bit value to 1
 ```
 
 The first rounding method takes a 54-bit unsigned integer value,
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
 In the explicit rounding method we cannot round only the 52-bit significand
-part, because in case of all '1' bits, the rounding carries outside of the
-52 bits. A 64-bit representation of the float is first formed starting with
+part, because in the case of all '1' bits, the rounding carries outside of the
+52 bits. Therefore first a 64-bit representation of the float is formed starting with
 11 exponent bits, not a sign bit, and 53 random bits.
 A 1 is added to this value and in the
 all '1' bits case, the adding carries to the exponent bits. The 64-bit value
-is then truncated to 63-bit value by 1 bit right shift and it is now proper float
+is then truncated to 63-bit value by 1 bit right shift and it is now a proper float
 representation. The probability of getting 52 '1' bits in the significand is 2^-52, so this is
-a very rare case, but rounding only significand bits is not cheaper.
+a rare case, but rounding only significand bits is not cheaper.
 Rounding slows down Float64 functions ~10%.
 
 The three rounding methods are equivalent, although they do not look like it.

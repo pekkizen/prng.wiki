@@ -322,15 +322,13 @@ func Float64_64() float64 {
 ```
 
 Below is a slightly faster, equivalent function by explicitly building the float.
-Given a same uint64, both functions return a same float,
-although this is not very evident from the code.
-If u = 0, Float64frombits((1023-65) << 52 | 0) returns 2^-65, not 0.
+Dividing by 2^zeros is made by substracting the number of zeros from the exponent
+in the bit representation of the float.
+If u = 0, Float64frombits((1023-65) << 52 | 0) is 2^-65, not 0.
 Here the 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
-In a Go bencmark loop a weird thing happens, if we take checking the 'u == 0' condition
-(always false) away, the execution time **increases** ~10%.
 The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64)
-and it makes Float64_64 below a practical choice with
-2.5 ns execution time with the random generator Uint64() using [xoroshiro128**](http://prng.di.unimi.it/).
+and it makes Float64_64 (below) a practical choice with
+2.5 ns execution time with Uint64() using [xoroshiro128**](http://prng.di.unimi.it/).
 
 ```Go
     ...
@@ -397,15 +395,15 @@ func Float64_1024() float64 {
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
     }
     z--
-    pow := 1.0
+    powz := 1.0
     for u == 0 {
         u = Uint64()
         z = uint64(bits.LeadingZeros64(u))
-        pow *= 1<<64
+        powz *= 1<<64
     }
     u = u << z | Uint64() > (64 - z)
     f := float64(u >> 11) / (1<<53)             // f goes to [1/2, 1)
-    return  f / pow / float64(uint64(1 << z))   // divide by 2^all_zeros
+    return  f / powz / float64(uint64(1 << z))   // divide by 2^all_zeros
 }
 ```
 
@@ -505,30 +503,31 @@ Conclusion, the random bisection algorithm is possible to implement as a fast fu
 
 Rounding is relatively simple and cheap to implement in the Float64_x
 functions presented. Below are the base formulas and the corresponding
-rounding formulas. The fk are unrounded and rk rounded floats produced.
+rounding formulas.
 
 ```Go
     u = x.Uint64()
     z = uint64(bits.LeadingZeros64(u))
-    powz = float64(uint64(1 << z))                 // we assume z < 64
+    pow  = float64(uint64(1 << z))            // assume z < 64
+    u <<= z                                   // u starts with a '1' bit
 
-    u = u << z >> 11                               // Extended divide method
-    f1 = float64(u) / (1<<53) / powz
-                                                   // with rounding
-    u = u << z >> 10 + 1                           // add 1 to 54-bit value
-    u >>= 1                                        // truncate to 53-bit value
-    r1 = float64(u) / (1<<53) / powz
+    f1 = float64(u >> 11) / (1<<53) / pow     // Extended divide method
 
-    z += 1                                         // Explicit method
-    u = (1023 - z) << 52 | (u << z >> 12)
+    u >>= 10                                  // Extended divide with rounding
+    u += 1                                    // add 1 to 54-bit value
+    u >>= 1                                   // truncate to 53-bit value
+    r1 = float64(u) / (1<<53) / pow
+
+    u = (1022 - z) << 52 | (u << 1 >> 12)     // Explicit method
     f2 = math.Float64frombits(u)
-                                                   // with rounding
-    u = ((1023 - z) << 53 | (u << z >> 11)) + 1    // add 1 to 64-bit value
-    u >>= 1                                        // truncate to 63-bit value
+
+    u = (1022 - z) << 53 | u << 1 >> 11       // Explicit method with rounding
+    u += 1                                    // add 1 to 64-bit value
+    u >>= 1                                   // truncate to 63-bit value
     r2 = math.Float64frombits(u)
 
-    r3 = float64(u << z | 1) / (1<<64) / powz      // RandomReal rounding method
-                                                   // Set the last bit of 64-bit value to 1
+    r3 = float64(u | 1) / (1<<64) / powz      // RandomReal rounding method
+                                              // Set the last bit of u to 1
 ```
 
 The first rounding method takes a 54-bit unsigned integer value,
@@ -543,18 +542,20 @@ all '1' bits case, the adding carries to the exponent bits. The 64-bit value
 is then truncated to 63-bit value by 1 bit right shift and it is now a proper float
 representation. With the divide method the carry over goes properly to the result without
 any extra attention.
-Rounding slows down Float64_x functions ~10%.
+Rounding slows down Float64_x functions ~10%.s
 
 The three rounding methods are equivalent, although they do not look like it.
-For all unsigned integers urand > 0 they give the same f.
-The first two methods do the rounding explicitly and the RandomReal method,
-[Campbell (2014)](http://prng.di.unimi.it/random_real.c),
+For all unsigned integers urand > 0 the methods give the same float.
+They are also equivalent to the random bisection rounding.
+
+The first two methods do the rounding explicitly and the RandomReal method
 leaves it to the CPU.
-Setting the last bit to '1' by (u | 1) in RandomReal is essential.
+Setting the last bit to '1' by (u|1) in RandomReal is essential.
 This prevents the IEEE 754 "ties to even" rule rounding downwards,
 if u ends with a '0' bit.
 Another essential point is, that the 64-bit
-value divided by 2<sup>64</sup> starts with a '1' bit.
+value u divided by 2<sup>64</sup> starts with a '1' bit and
+the result goes to [1/2, 1).
 The explicit rounding makes the first two methods clearly faster.
 
 ### 5. The effect of rounding

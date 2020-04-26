@@ -332,7 +332,6 @@ The Go library function bits.LeadingZeros64 is a fast intrinsic (amd64)
 and it makes Float64_64 below a practical choice with
 2.5 ns execution time with the random generator Uint64() using [xoroshiro128**](http://prng.di.unimi.it/).
 
-
 ```Go
     ...
     if u == 0 { return 0 }
@@ -505,7 +504,7 @@ Conclusion, the random bisection algorithm is possible to implement as a fast fu
 #### 4.2 Modifying functions for rounding
 
 Rounding is relatively simple and cheap to implement in the Float64_x
-functions presented. Below is are unrounded formulas and corresponding
+functions presented. Below are the base formulas and the corresponding
 rounding formulas. The fk are unrounded and rk rounded floats produced.
 
 ```Go
@@ -515,7 +514,7 @@ rounding formulas. The fk are unrounded and rk rounded floats produced.
 
     u = u << z >> 11                               // Extended divide method
     f1 = float64(u) / (1<<53) / powz
-
+                                                   // with rounding
     u = u << z >> 10 + 1                           // add 1 to 54-bit value
     u >>= 1                                        // truncate to 53-bit value
     r1 = float64(u) / (1<<53) / powz
@@ -523,7 +522,7 @@ rounding formulas. The fk are unrounded and rk rounded floats produced.
     z += 1                                         // Explicit method
     u = (1023 - z) << 52 | (u << z >> 12)
     f2 = math.Float64frombits(u)
-
+                                                   // with rounding
     u = ((1023 - z) << 53 | (u << z >> 11)) + 1    // add 1 to 64-bit value
     u >>= 1                                        // truncate to 63-bit value
     r2 = math.Float64frombits(u)
@@ -542,9 +541,9 @@ part, because in the case of all '1' bits, the rounding carries outside of the
 A 1 is added to this value and in the
 all '1' bits case, the adding carries to the exponent bits. The 64-bit value
 is then truncated to 63-bit value by 1 bit right shift and it is now a proper float
-representation. The probability of getting 52 '1' bits in the significand is 2^-52, so this is
-a rare case, but rounding only significand bits is not cheaper.
-Rounding slows down Float64 functions ~10%.
+representation. With the divide method the carry over goes properly to the result without
+any extra attention.
+Rounding slows down Float64_x functions ~10%.
 
 The three rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 they give the same f.

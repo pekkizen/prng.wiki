@@ -324,8 +324,8 @@ func Float64_64() float64 {
 Below is a slightly faster, equivalent function by explicitly building the float.
 Dividing by 2^zeros is made by substracting the number of zeros from the exponent
 in the 64-bit representation of the float.
-If u = 0, Float64frombits((1023-65) << 52 | 0) is 2^-65, not 0.
-Here the 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
+The 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
+Otherwise the smallest number given is 2<sup>-65</sup>.
 The Go library function bits.LeadingZeros64 is a fast function
 and it makes Float64_64 (below) a practical choice with
 2.5 ns execution time with Uint64() using [xoroshiro128**](http://prng.di.unimi.it/).
@@ -385,7 +385,6 @@ The distribution has 6.5 times more floats than the 53-bit divide method.
 Function **_Float64_1024_** expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all the normal floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
-The test loop execution time is not slower than Float64_64's time.
 
 ```Go
 func Float64_1024() float64 {
@@ -451,7 +450,7 @@ floats than the 53-bit divide method.
 In a bechmark test loop all the three functions (64, 117 and 1024) take practically the same
 excution time ~2.5 ns. In the same test loop 53-bit divide method takes 1.6 ns.
 We may assume, that in an application Float64_64 with least code to load is fastest, but this
-can be checked only by profiling the application.
+can be measured only by profiling the application.
 
 An other full accuracy random float function *random_real.c* is
 presented by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
@@ -477,17 +476,40 @@ func RandomReal() float64 {
 }
 ```
 
-#### 4.1 Modifying functions for rounding
+#### 4.1 The random bisection algorithm in functions
+
+Float64Bisect returns the same floats >= 2<sup>-12</sup> as Float64_64 and
+the same floats >= 2<sup>-1024</sup> as Float64_1024.
+
+- _**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.
+
+They are much more efficient software implementations than Float64Bisect, but
+also partial implementations within the intervals above.
+
+Float64Bisect with rounding returns the same floats as RandomReal:
+
+- _**Function RandomReal and implements the random bisection with rounding algoritm**_.
+
+This is a somewhat unexpected result considering the very different
+algorithms and the ways rounding are done.
+The other way around,
+
+- _**The random bisection with rounding implements the real number to float
+process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
+
+Conclusion, the random bisection algorithm is possible to implement as a fast function.
+
+#### 4.2 Modifying functions for rounding
 
 Rounding is relatively simple and cheap to implement in the Float64_x
-functions presented. Below are the base formulas and the corresponding
+functions. Below are the base formulas and the corresponding
 rounding formulas.
 
 ```Go
     u = x.Uint64()
-    z = uint64(bits.LeadingZeros64(u))
-    pow  = float64(uint64(1 << z))            // on condition z < 64
-    u <<= z                                   // u starts with a '1' bit
+    z = uint64(bits.LeadingZeros64(u))        // z is number of leading zeros
+    pow = float64(uint64(1 << z))             // on condition z < 64
+    u <<= z                                   // u now starts with a '1' bit
 
     f1 = float64(u >> 11) / (1<<53) / pow     // Extended divide method
 
@@ -505,7 +527,6 @@ rounding formulas.
     r2 = math.Float64frombits(u)
                                               // RandomReal rounding method
     r3 = float64(u | 1) / (1<<64) / powz      // Set the last bit of u to 1
-                                              // float64 conversion/divide do the rounding
 ```
 
 The first rounding method takes a 54-bit unsigned integer value,
@@ -526,6 +547,8 @@ The three rounding methods are equivalent, although they do not look like it.
 For all unsigned integers urand > 0 the methods give the same float.
 They are also equivalent to the random bisection rounding.
 
+- **_The three rounding methods presented implements the random bisection with rounding algorithm._**
+
 The first two methods do the rounding explicitly and the RandomReal method
 leaves it to the CPU.
 Setting the last bit to '1' by (u|1) in RandomReal is essential.
@@ -536,28 +559,7 @@ value u divided by 2<sup>64</sup> starts with a '1' bit and
 the result goes to [1/2, 1).
 The explicit rounding makes the extended divide rounding clearly faster.
 
-#### 4.2 The random bisection algorithm in functions
 
-In the interval [2<sup>-12</sup>, 1) Float64Bisect returns the same floats as Float64_64
-and in the interval [2<sup>-1024</sup>, 1)  it returns the same floats as Float64_1024:
-
-- _**Functions Float64_64 and Float64_1024 implement the random bisection algoritm**_.
-
-They are much more efficient software implementations than Float64Bisect, but
-also partial implementations within the intervals above.
-
-Float64Bisect with rounding returns the same floats as RandomReal:
-
-- _**Function RandomReal implements the random bisection with rounding algoritm**_.
-
-This is a somewhat unexpected result considering the very different
-algorithms and the ways rounding are done.
-The other way around,
-
-- _**The random bisection with rounding implements the real number to float
-process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
-
-Conclusion, the random bisection algorithm is possible to implement as a fast function.
 
 ### 5. The effect of rounding
 
@@ -626,7 +628,7 @@ probabilities. Perfect generator essentially do this in the round to the nearest
 If the rounding is properly done by selecting the bigger one from the two adjacent floats
 by the next incoming bit = '1', we get a more accurate binary desimal to
 floating-point encoding as a nice bonus, but this is not necessary.
-The proper rounding is however a simple and compatible way to do the
+The proper rounding is however a simple, cheap and compatible way to do the
 selection in different functions.
 
 - **_Rounding a number properly and "rounding" by random produce the same distribution._**
@@ -637,9 +639,8 @@ the standard uniform distribution. It may feel good to use one more
 bit of randomness in the process, but even if this is the proper thing to do,
 the differences in the distributions are so tiny, that it's hard to see them affecting anything.
 The only effect of rounding is, that it
-produces 25% smaller probability to every 2<sup>52</sup>th float.
-It is e.g. to 1022 floats of all the ~2<sup>62</sup> floats or to 64 floats of
-all the 2<sup>58</sup> floats in [2<sup>-64</sup>, 1).
+produces 25% smaller probability for every 2<sup>52</sup>th float, which
+is 1022 floats in total or e.g. 64 floats in [2<sup>-64</sup>, 1).
 
 If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
@@ -651,16 +652,15 @@ The presented complete uniform distribution of floating-point numbers in [0, 1)
 is the most accurate floating-point discretization of
 the standard uniform distribution of real numbers.
 The presented random bisection algorithm fully implements this distribution.
-The random bisection algorithm has efficient software implementations
-described in this article.
+The random bisection algorithm is efficiently implementable is software.
 
-Method implementing rounding "a real number" can be used to get the 1
-to the distribution.
+A method implementing rounding "a real number" can be used to get the 1
+into the distribution.
 
 The core function presented is
 Float64_64, which is a small and fast function, an extension of the 53-bit
 divide method. At the cost of 1.7 x the 53-bit divide, it can return every float in
 99.975% of the length of the unit interval
 and near zero it has 2048 x denser distribution than the 53-bit divide.
-More or full dense distribution by functions Float64_128 and Float64_1024
-don't cost much or anything more.
+Extensions of Float64_64, functions Float64_117 and Float64_1024
+can be used for denser or full distribution.

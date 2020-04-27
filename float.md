@@ -424,9 +424,10 @@ With a generator capable to give 1075 zeros, Float64_1024 is able to return 0, b
 Drawing 0 or any a priori fixed number from the standard uniform distribution is impossible by definition.
 
 Function **_Float64_117_** is a specific function for at most two random uint64's.
-Float64_117 is Float64_1024 without readiness for more than 128 leading zeros
-and to give positive numbers < 2^-117. The 'z--' before the last line ensures,
-that z < 64. The lost division by 2 is included in (1<<54).
+Float64_117 is an extension of Float64_64, and takes a single extra uint64
+in the case of more than eleven leading zeros.
+The 'z--' before the last line ensures that z < 64.
+The lost division by 2 is included in (1<<54).
 
 ```Go
 func Float64_117() float64 {
@@ -486,7 +487,7 @@ the same floats >= 2<sup>-1024</sup> as Float64_1024.
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
 
-Float64Bisect with rounding returns the same floats as RandomReal:
+Float64Bisect with rounding returns the same floats >= 2<sup>-1024</sup> as RandomReal:
 
 - _**Function RandomReal and implements the random bisection with rounding algoritm**_.
 
@@ -534,11 +535,11 @@ adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
 In the explicit rounding method we cannot round only the 52-bit significand
 part, because in the case of all '1' bits, the rounding carries outside of the
-52 bits. Therefore first a 64-bit representation of the float is formed starting with
-11 exponent bits, not a sign bit, and 53 random bits.
-A 1 is added to this value and in the
+52 bits. Therefore a 64-bit representation of the float is formed starting with
+the 11 exponent bits, not a sign bit, and 53 random bits.
+A 1 is added to this 64-bit value and in the
 all '1' bits case, the adding carries to the exponent bits. The 64-bit value
-is then truncated to 63-bit value by 1 bit right shift and it is now a proper float
+is then truncated to a 63-bit value by 1 bit right shift and it is now a proper float
 representation. With the divide method the carry over goes properly to the result without
 any extra attention.
 Rounding slows down Float64_x functions ~10%.s
@@ -654,7 +655,7 @@ the standard uniform distribution of real numbers.
 The presented random bisection algorithm fully implements this distribution.
 The random bisection algorithm is efficiently implementable is software.
 
-A method implementing rounding "a real number" can be used to get the 1
+The methods implementing rounding "a real number" can be used to get the 1
 into the distribution.
 
 The core function presented is

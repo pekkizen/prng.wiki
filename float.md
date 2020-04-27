@@ -246,8 +246,8 @@ doesn't compute the floats. It just finds the right float and returns it.
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
 
-The random bisection is slow for use as a general
-random number generator, but useful in validating other generators distributions.
+The random bisection function is slow for use as a general
+random number generator, but it is a useful tool in validating other generators distributions.
 
 ### 4. Functions for a uniformly distributed float64 in [0, 1)
 
@@ -257,9 +257,11 @@ presents quite unnecessary problems in the current widely used uniform float fun
 One example is Go math/rand Float64, which is documented
 _Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
 Go Float64 doesn't return a strictly uniformly distributed number.
+This would be very easy to fix, but fixing, in Go and others, would break
+the backward compatibility of random streams of a standard library function.
 
 Generally, library random functions use a discrete uniform distribution of evenly spaced
-float values in [0, 1). An other approach is to use all or less floats in [0, 1) and assign individual
+float in [0, 1). An other approach is to use all or less floats in [0, 1) and assign individual
 float probabilities so, that the resulting distribution comply with the
 discretization spacing condition.
 
@@ -298,9 +300,10 @@ decimal with an implicit '1' bit as the whole part: 1.u is a number in
     f = math.Float64frombits(1023 << 52 | u ) - 1
  ```
 
-The formula for f is equivalent to 52-bit divide f = float64(u) / (1 << 52) and
-gives only every second float compared to the 53-bit divide.
-All float significands end with a '0' bit.
+The formula for f is equivalent to the 52-bit divide f = float64(u) / (1 << 52) and
+it gives only every second float compared to the 53-bit divide.
+All floats given have a '0' bit in the least significant position.  
+
 On the test setup the explicit method is not faster.
 The division by power of two (1 << 53) is a fast operation, which
 takes the same time as the multiplication by the constant 1.0 / (1 << 53),
@@ -315,19 +318,19 @@ The 'u == 0' condition in fact checks for 64 leading zeros, because uint64(1 << 
 func Float64_64() float64 {
     u := Uint64()
     if u == 0 { return 0 }
-    z := uint64(bits.LeadingZeros64(u))
+    z := uint64(bits.LeadingZeros64(u))     // z is the number on leading zeros in u
     f := float64(u << z >> 11) / (1<<53)    // f goes to [1/2, 1)
-    return  f / float64(uint64(1 << z))     // divide by 2^zeros
+    return  f / float64(uint64(1 << z))     // divide by 2^leadingzeros
 }
 ```
 
-Below is a slightly faster, equivalent function by explicitly building the float.
-Dividing by 2^zeros is made by substracting the number of zeros from the exponent
-in the 64-bit representation of the float.
+Below is a faster, equivalent function by explicitly building the float.
+The dividing by 2^zeros is made by substracting the number of zeros from the exponent
+part in the 64-bit representation of the float.
 The 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
 Otherwise the smallest number given is 2<sup>-65</sup>.
 The Go library function bits.LeadingZeros64 is a fast function
-and it makes Float64_64 (below) a practical choice with
+and it makes Float64_64 a practical choice with
 2.5 ns execution time with Uint64() using [xoroshiro128**](http://prng.di.unimi.it/).
 
 ```Go
@@ -408,9 +411,9 @@ func Float64_1024() float64 {
 
 The Float64_1024 outcome distribution covers 99.988% of all the floats in [0, 1).
 The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754
-subnormal float64 and in (0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
+subnormal float64 and in [0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
 which Float64_1024 misses from the full range of floats in [0, 1).
-Every float (>= 2<sup>-1024</sup>) has the probability equal to its ULP.
+Every float f<sub>k</sub> >= 2<sup>-1024</sup> has the probability ULP(f<sub>k</sub>).
 
 After 1024 leading zeros the divider variable pow just overflows to +inf and
 Float64_1024 returns zeros.
@@ -420,12 +423,12 @@ if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64_1024.
-With a generator capable to give 1075 zeros, Float64_1024 is able to return 0, but this never happens.
+With a generator capable to give more than 1024 zeros, Float64_1024 is able to return 0, but this never happens.
 Drawing 0 or any a priori fixed number from the standard uniform distribution is impossible by definition.
 
 Function **_Float64_117_** is a specific function for at most two random uint64's.
 Float64_117 is an extension of Float64_64, and takes a single extra uint64
-in the case of more than eleven leading zeros.
+in the case of more than eleven leading zeros, 0.025% of the cases.
 The 'z--' before the last line ensures that z < 64.
 The lost division by 2 is included in (1<<54).
 
@@ -450,7 +453,7 @@ floats than the 53-bit divide method.
 
 In a bechmark test loop all the three functions (64, 117 and 1024) take practically the same
 excution time ~2.5 ns. In the same test loop 53-bit divide method takes 1.6 ns.
-We may assume, that in an application Float64_64 with least code to load is fastest, but this
+We may assume, that in an application Float64_64 with least code to load is the fastest, but this
 can be measured only by profiling the application.
 
 An other full accuracy random float function *random_real.c* is
@@ -493,7 +496,7 @@ Float64Bisect with rounding returns the same floats >= 2<sup>-1024</sup> as Rand
 
 This is a somewhat unexpected result considering the very different
 algorithms and the ways rounding are done.
-The other way around,
+The other way around:
 
 - _**The random bisection with rounding implements the real number to float
 process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_

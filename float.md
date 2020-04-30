@@ -328,7 +328,7 @@ Below is a faster, equivalent function by explicitly building the float.
 The dividing by 2^zeros is made by subtracting the number of zeros from the exponent
 part in the 64-bit representation of the float.
 The 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
-Otherwise the smallest number given is 2<sup>-65</sup>.
+Otherwise the smallest number returned is 2<sup>-65</sup>.
 The Go library function bits.LeadingZeros64 is a fast function
 and it makes Float64_64 (below) a practical choice with
 2.5 ns execution time with Rand64() using [xoroshiro128**](http://prng.di.unimi.it/).
@@ -337,7 +337,7 @@ and it makes Float64_64 (below) a practical choice with
     ...
     if u == 0 { return 0 }
     z := uint64(bits.LeadingZeros64(u)) + 1
-    u = u << z                                     // skip zeros and the next '1'
+    u = u << z                                     // skip zeros and the next '1' bit
     return math.Float64frombits((1023 - z) << 52 | u >> 12)
 ```
 
@@ -364,17 +364,18 @@ The probability Δ<sub>k</sub> is a function of the number of leading zeros in t
 
 - Δ<sub>k</sub> = ULP(f<sub>k</sub>) = 2<sup>-53</sup> x 2<sup>-zeros</sup> &nbsp; &nbsp;&nbsp; &nbsp;0 <= zeros <= 11
 
-There are inevitably differences between a continuous distribution and a discrete approximation, e.g.
+There are inevitably differences between a continuous distribution and a discrete approximation, e.g.  
+Standard uniform distribution:
 
-- P(x < 0.5) = 0.5 for standard uniform distribution
-- P(x <= 0.5) = 0.5 for standard uniform distribution
-- P(f < 0.5) = 0.5 for Float64_64
-- P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001 for Float64_64
+- P(x < 0.5) = 0.5
+- P(x <= 0.5) = 0.5
+- P(x = 0.5) = 0
 
-In any case, for all f<sub>k</sub> in the distribution
+Float64_64 distribution:
 
-- P(f <= f<sub>k</sub>) + P(f > f<sub>k</sub>) = 1 and
-- P(f < f<sub>k</sub>) + P(f >= f<sub>k</sub>) = 1
+- P(f < 0.5) = 0.5
+- P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001
+- P(f = 0.5) = 2<sup>-53</sup>
 
 In the Float64_64 distribution every float has a probability equal to the
 space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is a
@@ -430,8 +431,6 @@ Drawing 0 or any a priori fixed number from the standard uniform distribution is
 Function **_Float64_117_** is a specific function for at most two random uint64's.
 Float64_117 is an extension of Float64_64, and takes a single extra uint64
 in the case of more than eleven leading zeros, 0.025% of the cases.
-The 'z--' before the last line ensures that z < 64.
-The lost division by 2 is included in (1<<54).
 
 ```Go
 func Float64_117() float64 {
@@ -442,8 +441,7 @@ func Float64_117() float64 {
     }
     z--
     u = u << z | Rand64() >> (64 - z)
-    z--
-    return float64(u >> 11) / ((1<<54) * float64(uint64(1 << z)))
+    return float64(u >> 11) * math.Float64frombits((970 - z) << 52)  / multiply by 2^-(53 + z)
  }
 ```
 
@@ -464,7 +462,8 @@ rounding is ~2 x faster, mainly because RandomReal needs two random uint64's.
 Actually RandomReal needs two uint64's only every second time, but checking this makes
 the function slower. From a same random stream RandomReal and Float64_1024 with
 rounding return the same floats.
-RandomReal returns 0 after 959 leading zeros.
+RandomReal returns 0 after 959 leading zeros. This would be easy to fix to 1075 zeros,
+but with some extra cost.
 
 ```Go
 func RandomReal() float64 {
@@ -476,7 +475,7 @@ func RandomReal() float64 {
     }
     z := uint64(bits.LeadingZeros64(u))
     exp += z
-    if exp > 1023 { exp = 1023}
+    if exp >= 1023 { return 0 }
     u = u << z | Rand64() >> (64 - z)
     return float64(u | 1) * math.Float64frombits((1023 - exp) << 52) // multiply by 2^-exp
 }

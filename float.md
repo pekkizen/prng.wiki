@@ -7,9 +7,10 @@ the copyright notice is preserved and a reference to this article is given.
 
 ## How to Get Uniform Random Floating-Point Numbers
 
-  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._  
-   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_The smaller half of them will never get catched by a
-   uniform random float generator._
+  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;
+  _Floating-point numbers are like fish; they are better safe in thick shoals._  _Those in  
+   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp; the thick smaller half will never get catched by a
+   uniform random float generator._  
 
 ### 1. Introduction
 

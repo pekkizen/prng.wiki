@@ -7,7 +7,9 @@ the copyright notice is preserved and a reference to this article is given.
 
 ## How to Get Uniform Random Floating-Point Numbers
 
-  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._
+  &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_Floating-point numbers are like fish; they are better safe in thick shoals._  
+   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;_The smaller half of them will never get catched by a
+   uniform random float generator._
 
 ### 1. Introduction
 
@@ -532,7 +534,7 @@ rounding formulas.
                                               // Explicit method with rounding
     u = (1022 - z) << 53 | u << 1 >> 11       // u is 11 exponent bits + 53 random bits
     u += 1                                    // add 1 to 64-bit value
-    u = u >> 1                                 // truncate to 63-bit value
+    u = u >> 1                                // truncate to 63-bit value
     r2 = math.Float64frombits(u)
                                               // RandomReal rounding method
     r3 = float64(u | 1) / (1<<64) / pow       // set the last bit of u to 1
@@ -648,6 +650,9 @@ the differences in the distributions are so tiny, that it's hard to see them aff
 The only effect of rounding is, that it
 produces 25% smaller probability for every 2<sup>52</sup>th float, which
 are 1022 floats in total or e.g. 64 floats in [2<sup>-64</sup>, 1).
+The essential point is, that generator deliveres floats with the
+right probabilities, but the conceptual model behind calculations may be anything,
+as long as it produces the right results.
 
 If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.

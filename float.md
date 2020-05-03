@@ -398,8 +398,9 @@ Function **_Float64_1024_** expands the leading zeros concept to an arbitrary nu
 implements the uniform distribution of all the normal floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
-Float64_1024 et al. need function twoToPowerMinus(n), which returns as a float 2<sup>-n</sup>.
-The exponent n must be < 1024.
+Float64_1024 et al. use function twoToPowerMinus(n), which returns 2<sup>-n</sup> as a float64.
+The exponent n must be < 1024. 
+twoToPowerMinus(n) is just a shortcut of math.Float64frombits((1023 - n) << 52).
 
 ```Go
 func twoToPowerMinus(n uint64) float64 {
@@ -414,7 +415,7 @@ func Float64_1024() float64 {
 
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
-    if z <= 12 {                                // 99.95% of cases
+    if z <= 12 {                                  // 99.95% of cases
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
     }
     z--

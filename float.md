@@ -265,7 +265,7 @@ One example is Go math/rand Float64, which is documented
 _Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
 Go Float64 doesn't return a strictly uniformly distributed number.
 This would be very easy to fix, but fixing in Go and others, would break
-the backward compatibility of random streams of a standard library function.
+the backward compatibility of random streams of a standard library functions.
 
 Generally, library random functions use a discrete uniform distribution of evenly spaced
 float in [0, 1). Another approach is to use all or less floats in [0, 1) and assign individual
@@ -400,39 +400,38 @@ are handled by a single uint64 like in Float64_64. This includes 99.95% of all t
 
 ```Go
 func Float64_1024() float64 {
+    var exp uint64
+
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
     if z <= 12 {                                // 99.95% of cases
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
     }
     z--
-    pow := 1.0
     for u == 0 {
         u = Rand64()
         z = uint64(bits.LeadingZeros64(u))
-        pow *= 1<<64
+        exp += 64
+        if exp == 1024 { return 0 }
     }
-    u = u << z | Rand64() > (64 - z)
-    f := float64(u >> 11) / (1<<53)             // f goes to [1/2, 1)
-    return  f / pow / float64(uint64(1 << z))   // divide by 2^all_zeros
+    u = u << z | Rand64() >> (64 - z)     // multiply by 2^-leadingzeros = exp + z
+    return float64(u >> 11)/(1<<53) * math.Float64frombits((1023 - exp - z) << 52)
 }
 ```
 
-The Float64_1024 outcome distribution covers 99.988% of all the floats in [0, 1).
-The smallest nonzero number returned is 2<sup>-1024</sup> (5.6e-309). This is an IEEE 754
-subnormal float64 and in [0, 2<sup>-1024</sup>) there are 2<sup>50</sup> subnormals more,
-which Float64_1024 misses from the full range of floats in [0, 1).
-Every float f<sub>k</sub> >= 2<sup>-1024</sup> has the probability ULP(f<sub>k</sub>).
+The Float64_1024 distribution includes all floats in [2<sup>-1023</sup>, 1) and 0.
+In (0, 2<sup>-1023</sup>) there are 2<sup>51</sup> subnormal floats, which
+Float64_1024 misses from the full range of floats in [0, 1).
+Every float f<sub>k</sub> >= 2<sup>-1023</sup> has the probability ULP(f<sub>k</sub>)
+and 0 has probability 2<sup>-1023</sup>.
 
-After 1024 leading zeros the divider variable pow just overflows to +inf and
-Float64_1024 returns zeros.
 These longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5,
 if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64_1024.
-With a generator capable to give more than 1024 zeros, Float64_1024 can return 0, but this never happens.
+With a generator capable to give more than 1023 zeros, Float64_1024 can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
 Function **_Float64_117_** is a specific function for at most two random uint64's.
@@ -441,14 +440,15 @@ in the case of more than eleven leading zeros, 0.025% of the cases.
 
 ```Go
 func Float64_117() float64 {
+
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
     if z <= 12 {
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12) // 99.95% of cases
     }
     z--
-    u = u << z | Rand64() >> (64 - z)                                // multiply
-    return float64(u >> 11) * math.Float64frombits((970 - z) << 52)  // by 2^-(53 + z)
+    u = u << z | Rand64() >> (64 - z)                                    // multiply
+    return float64(u >> 11) * math.Float64frombits((1023-53 - z) << 52)  // by 2^-(53 + z)
  }
 ```
 
@@ -469,22 +469,20 @@ rounding is ~2 x faster, mainly because RandomReal needs two random uint64's.
 Actually RandomReal needs two uint64's only every second time, but checking this makes
 the function slower. From a same random stream RandomReal and Float64_1024 with
 rounding return the same floats.
-RandomReal returns 0 after 959 leading zeros. This would be easy to fix to 1075 zeros,
-but with some extra cost.
+RandomReal returns 0 after 1023 leading zeros.
 
 ```Go
 func RandomReal() float64 {
+    var exp uint64
     u := Rand64()
-    exp := uint64(64)
     for u == 0 {
         u = Rand64()
         exp += 64
+        if exp == 1024 { return 0 }
     }
     z := uint64(bits.LeadingZeros64(u))
-    exp += z
-    if exp >= 1023 { return 0 }                                      // this never happens
-    u = u << z | Rand64() >> (64 - z)
-    return float64(u | 1) * math.Float64frombits((1023 - exp) << 52) // multiply by 2^-exp
+    u = u << z | Rand64() >> (64 - z)                  // multiply by 2^-(exp + z)
+    return float64(u | 1) / (1<<64) * math.Float64frombits((1023 - exp - z) << 52)
 }
 ```
 
@@ -559,7 +557,7 @@ The three rounding methods are equivalent, although they do not look like it.
 For all unsigned integers u1 > 0  and any u2, the methods give the same float.
 For the same u1 and u2, also the random bisection with rounding returns the same float.
 
-- **_The three rounding methods presented implements the random bisection with rounding algorithm._**
+- **_The three rounding methods presented implements the random bisection rounding algorithm._**
 
 The first two methods do the rounding explicitly and the RandomReal method
 leaves it to the CPU.

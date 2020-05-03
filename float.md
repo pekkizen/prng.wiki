@@ -398,6 +398,16 @@ Function **_Float64_1024_** expands the leading zeros concept to an arbitrary nu
 implements the uniform distribution of all the normal floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
+Float64_1024 et al. need function twoToPowerMinus(n), which returns as a float 2<sup>-n</sup>.
+The exponent n must be < 1024.
+
+```Go
+func twoToPowerMinus(n uint64) float64 {
+    n  = (1023 - n) << 52
+    return *(*float64)(unsafe.Pointer(&n))
+}
+```
+
 ```Go
 func Float64_1024() float64 {
     var exp uint64
@@ -414,8 +424,8 @@ func Float64_1024() float64 {
         exp += 64
         if exp == 1024 { return 0 }
     }
-    u = u << z | Rand64() >> (64 - z)     // multiply by 2^-leadingzeros = exp + z
-    return float64(u >> 11)/(1<<53) * math.Float64frombits((1023 - exp - z) << 52)
+    u = u << z | Rand64() >> (64 - z)
+    return float64(u >> 11) / (1<<53) * twoToPowerMinus(exp + z) // * 2^-(exp + z)
 }
 ```
 
@@ -443,12 +453,12 @@ func Float64_117() float64 {
 
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
-    if z <= 12 {
-        return math.Float64frombits((1023 - z) << 52 | u << z >> 12) // 99.95% of cases
+    if z <= 12 {                                  // 99.95% of cases
+        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
     }
     z--
-    u = u << z | Rand64() >> (64 - z)                                    // multiply
-    return float64(u >> 11) * math.Float64frombits((1023-53 - z) << 52)  // by 2^-(53 + z)
+    u = u << z | Rand64() >> (64 - z)
+    return float64(u >> 11) * twoToPowerMinus(53 + z)  // * 2^-(53 + z)
  }
 ```
 
@@ -481,8 +491,8 @@ func RandomReal() float64 {
         if exp == 1024 { return 0 }
     }
     z := uint64(bits.LeadingZeros64(u))
-    u = u << z | Rand64() >> (64 - z)                  // multiply by 2^-(exp + z)
-    return float64(u | 1) / (1<<64) * math.Float64frombits((1023 - exp - z) << 52)
+    u = u << z | Rand64() >> (64 - z)
+    return float64(u | 1) / (1<<64) * twoToPowerMinus(exp + z)  // * 2^-(exp + z)
 }
 ```
 

@@ -313,8 +313,8 @@ All floats given have a '0' bit in the least significant position.
 
 On the test setup the explicit method is not faster.
 The division by power of two (1 << 53) is a fast operation, which
-takes the same time as the multiplication by the constant 1.0 / (1 << 53),
-which gives the same result.
+takes the same time as the multiplication by the constants 1.0/(1 << 53) or 0x1.0p-53,
+which give the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros.
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
@@ -345,7 +345,7 @@ and it makes Float64_64 (below) a practical choice with
     u := Rand64()
     if u == 0 { return 0 }
     z := uint64(bits.LeadingZeros64(u)) + 1
-    u = u << z                                     // skip zeros and the next '1' bit
+    u = u << z                                // skip zeros and the next '1' bit
     return math.Float64frombits((1023 - z) << 52 | u >> 12)
 ```
 
@@ -398,12 +398,12 @@ Function **_Float64_1024_** expands the leading zeros concept to an arbitrary nu
 implements the uniform distribution of all the normal floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
-Float64_1024 et al. use function twoToPowerMinus(n), which returns 2<sup>-n</sup> as a float64.
-The exponent n must be < 1024. 
-twoToPowerMinus(n) is just a shortcut of math.Float64frombits((1023 - n) << 52).
+Float64_1024 et al. use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
+The exponent n must be < 1024.
+twoToMinus(n) is equivalent to math.Float64frombits((1023 - n) << 52).
 
 ```Go
-func twoToPowerMinus(n uint64) float64 {
+func twoToMinus(n uint64) float64 {
     n  = (1023 - n) << 52
     return *(*float64)(unsafe.Pointer(&n))
 }
@@ -426,7 +426,7 @@ func Float64_1024() float64 {
         if exp == 1024 { return 0 }
     }
     u = u << z | Rand64() >> (64 - z)
-    return float64(u >> 11) / (1<<53) * twoToPowerMinus(exp + z) // * 2^-(exp + z)
+    return float64(u >> 11) / (1<<53) * twoToMinus(exp + z) // * 2^-(exp + z)
 }
 ```
 
@@ -459,7 +459,7 @@ func Float64_117() float64 {
     }
     z--
     u = u << z | Rand64() >> (64 - z)
-    return float64(u >> 11) * twoToPowerMinus(53 + z)  // * 2^-(53 + z)
+    return float64(u >> 11) * twoToMinus(53 + z)  // * 2^-(53 + z)
  }
 ```
 
@@ -493,7 +493,7 @@ func RandomReal() float64 {
     }
     z := uint64(bits.LeadingZeros64(u))
     u = u << z | Rand64() >> (64 - z)
-    return float64(u | 1) / (1<<64) * twoToPowerMinus(exp + z)  // * 2^-(exp + z)
+    return float64(u | 1) / (1<<64) * twoToMinus(exp + z)  // * 2^-(exp + z)
 }
 ```
 

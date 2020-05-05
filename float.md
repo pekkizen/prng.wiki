@@ -394,23 +394,14 @@ The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 The distribution has 6.5 times more floats than the 53-bit divide method.
 
-Function **_Float64_1024_** expands the leading zeros concept to an arbitrary number of zeros and
-implements the uniform distribution of all the normal floats in [0, 1). Eleven or less leading zeros
+Function **_Float64full_** expands the leading zeros concept to an arbitrary number of zeros and
+implements the uniform distribution of all floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
-Float64_1024 et al. use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
-The exponent n must be < 1024.
-twoToMinus(n) is equivalent to math.Float64frombits((1023 - n) << 52).
+
 
 ```Go
-func twoToMinus(n uint64) float64 {
-    n  = (1023 - n) << 52
-    return *(*float64)(unsafe.Pointer(&n))
-}
-```
-
-```Go
-func Float64_1024() float64 {
+func Float64full() float64 {
     var exp uint64
 
     u := Rand64()
@@ -423,27 +414,40 @@ func Float64_1024() float64 {
         u = Rand64()
         z = uint64(bits.LeadingZeros64(u))
         exp += 64
-        if exp == 1024 { return 0 }
+        if exp + z > 1074 { return 0 }
     }
     u = u << z | Rand64() >> (64 - z)
-    return float64(u >> 11) / (1<<53) * twoToMinus(exp + z) // * 2^-(exp + z)
+    z += exp
+    if z < 1022 {
+        return math.Float64frombits((1022 - z) << 52 | u << 1 >> 12)
+    }
+    return math.Float64frombits(u >> (z - 1022 + 12)) // subnormals
 }
 ```
 
-The Float64_1024 distribution includes all floats in [2<sup>-1023</sup>, 1) and 0.
-In (0, 2<sup>-1023</sup>) there are 2<sup>51</sup> subnormal floats, which
-Float64_1024 misses from the full range of floats in [0, 1).
-Every float f<sub>k</sub> >= 2<sup>-1023</sup> has the probability ULP(f<sub>k</sub>)
-and 0 has probability 2<sup>-1023</sup>.
+The Float64full distribution includes all floats in [0, 1).
+Every float f<sub>k</sub> > 0 has probability ULP(f<sub>k</sub>)
+and 0 has probability ULP(0)/2 = 2^-1075.
 
-These longer random zero sequences simply don't happen even they are not impossible.
+Longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5,
 if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
-Only a very small fraction of the floats in the full distribution are ever returned by Float64_1024.
-With a generator capable to give more than 1023 zeros, Float64_1024 can return 0, but this never happens.
+Only a very small fraction of the floats in the full distribution are ever returned by Float64full.
+With a random generator capable to give more than 1074 zeros, Float64full can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
+
+Functions Float64_117 and RandomReal use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
+The exponent n must be < 1024.
+twoToMinus(n) is equivalent to math.Float64frombits((1023 - n) << 52).
+
+```Go
+func twoToMinus(n uint64) float64 {
+    n  = (1023 - n) << 52
+    return *(*float64)(unsafe.Pointer(&n))
+}
+```
 
 Function **_Float64_117_** is a specific function for at most two random uint64's.
 Float64_117 is an extension of Float64_64, and takes a single extra uint64
@@ -460,7 +464,7 @@ func Float64_117() float64 {
     z--
     u = u << z | Rand64() >> (64 - z)
     return float64(u >> 11) * twoToMinus(53 + z)  // * 2^-(53 + z)
- }
+}
 ```
 
 In [2<sup>-65</sup>, 1) the Float64_117 distribution is complete, every float is included.
@@ -469,16 +473,16 @@ An accuracy exceeding this is probably never needed. The distribution has 33 tim
 floats than the 53-bit divide method.  
 
 In a standard Go benchmark test loop the three functions (64, 117 and 1024) take practically the same
-execution time 2.5 - 2.6 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
+execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
 We may assume, that in an application Float64_64 with least code to load is the fastest, but this
 can be measured only by profiling the application.
 
 Another full accuracy random float function *random_real.c* is
 by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
-Function **_RandomReal_** is random_real.c modified to faster Go code. Float64_1024 with
+Function **_RandomReal_** is random_real.c modified to faster Go code. Float64full with
 rounding is ~2 x faster, mainly because RandomReal needs two random uint64's.
 Actually RandomReal needs two uint64's only every second time, but checking this makes
-the function slower. From a same random stream RandomReal and Float64_1024 with
+the function slower. From a same random stream RandomReal and Float64full with
 rounding return the same floats.
 RandomReal returns 0 after 1023 leading zeros.
 
@@ -500,9 +504,9 @@ func RandomReal() float64 {
 #### 4.1 The random bisection algorithm in functions
 
 Float64Bisect returns the same floats >= 2<sup>-12</sup> as Float64_64 and
-the same floats >= 2<sup>-1024</sup> as Float64_1024.
+the same floats >= 2<sup>-1024</sup> as Float64full.
 
-- _**Functions Float64_64 and Float64_1024 implement the random bisection algorithm**_.
+- _**Functions Float64_64 and Float64full implement the random bisection algorithm**_.
 
 They are much more efficient software implementations than Float64Bisect, but
 also partial implementations within the intervals above.
@@ -582,7 +586,7 @@ The explicit rounding makes the extended divide rounding clearly faster.
 
 ### 5. The effect of rounding
 
-The three different rounding methods in the random bisection, random_real.c and Float64_1024R
+The three different rounding methods in the random bisection, random_real.c and Float64fullR
 produce the same numbers and probability distributions.
 From the way the random bisection
 do the rounding, it is easy to derive the changed individual probabilities and
@@ -684,5 +688,5 @@ Float64_64, which is a small and fast function, an extension of the 53-bit
 divide method. At the cost of 1.7 x the 53-bit divide, it can return every float in
 99.975% of the length of the unit interval
 and near zero it has 2048 x denser distribution than the 53-bit divide.
-Extensions of Float64_64, functions Float64_117 and Float64_1024
+Extensions of Float64_64, functions Float64_117 and Float64full
 can be used for denser or full distribution.

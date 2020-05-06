@@ -563,7 +563,7 @@ value u divided by 2<sup>64</sup> starts with a '1' bit and
 the result goes to [1/2, 1).
 The explicit rounding makes the extended divide rounding clearly faster.
 
-#### 4.2 The random bisection algorithm in functions
+### 5. The random bisection algorithm in functions
 
 Float64Bisect and Float64full are equivalent functions, with and without rounding.
 In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and 
@@ -585,7 +585,7 @@ process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**
 
 Conclusion, the random bisection algorithm is possible to implement as a fast function.
 
-### 5. The effect of rounding
+### 6. The effect of rounding
 
 The three different rounding methods in the random bisection, random_real.c and Float64fullR
 produce the same numbers and probability distributions.
@@ -641,7 +641,7 @@ with rounding
 - P(f < 0.5) = 0.5 - 2<sup>-55</sup>  
 - P(f = 0.5) = 2<sup>-54</sup> + 2<sup>-55</sup> ~ 2<sup>-53.4</sup>
 
-#### 5.1 Conclusions of rounding
+#### 6.1 Conclusions of rounding
 
 Interpreting the random bit stream as a binary decimal and properly
 rounding it to the nearest floating-point number may feel like
@@ -673,7 +673,7 @@ If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
 Otherwise there is no reason to use rounding.
 
-### 6. Conclusions
+### 7. Conclusions
 
 The presented complete uniform distribution of floating-point numbers in [0, 1)
 is the most accurate floating-point discretization of

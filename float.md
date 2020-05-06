@@ -414,7 +414,7 @@ func Float64full() float64 {
         u = Rand64()
         z = uint64(bits.LeadingZeros64(u))
         exp += 64
-        if exp + z > 1074 { return 0 }
+        if exp + z >= 1074 { return 0 }
     }
     u = u << z | Rand64() >> (64 - z)
     z += exp
@@ -426,8 +426,7 @@ func Float64full() float64 {
 ```
 
 The Float64full distribution includes all floats in [0, 1).
-Every float f<sub>k</sub> > 0 has probability ULP(f<sub>k</sub>)
-and 0 has probability ULP(0)/2 = 2^-1075.
+Every float f<sub>k</sub> > 0 has probability ULP(f<sub>k</sub>).
 
 Longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5,
@@ -435,7 +434,7 @@ if one try takes one nanosecond. In widely used applications or large parallel
 simulations these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64full.
-With a random generator capable to give more than 1074 zeros, Float64full can return 0, but this never happens.
+With a random generator capable to give 1074 zeros, Float64full can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
 Functions Float64_117 and RandomReal use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
@@ -472,7 +471,7 @@ In [0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats
 An accuracy exceeding this is probably never needed. The distribution has 33 times more
 floats than the 53-bit divide method.  
 
-In a standard Go benchmark test loop the three functions (64, 117 and 1024) take practically the same
+In a standard Go benchmark test loop the three functions (64, 117 and full) take practically the same
 execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
 We may assume, that in an application Float64_64 with least code to load is the fastest, but this
 can be measured only by profiling the application.
@@ -501,29 +500,9 @@ func RandomReal() float64 {
 }
 ```
 
-#### 4.1 The random bisection algorithm in functions
 
-Float64Bisect returns the same floats >= 2<sup>-12</sup> as Float64_64 and
-the same floats >= 2<sup>-1024</sup> as Float64full.
 
-- _**Functions Float64_64 and Float64full implement the random bisection algorithm**_.
-
-They are much more efficient software implementations than Float64Bisect, but
-also partial implementations within the intervals above.
-
-Float64Bisect with rounding returns the same floats >= 2<sup>-958</sup> as RandomReal:
-
-- _**Function RandomReal and implements the random bisection with rounding algorithm**_.
-
-This is a somewhat unexpected result considering the way rounding is done.
-The other way around:
-
-- _**The random bisection with rounding implements the real number to float
-process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
-
-Conclusion, the random bisection algorithm is possible to implement as a fast function.
-
-#### 4.2 Modifying functions for rounding
+#### 4.1 Modifying functions for rounding
 
 Rounding is relatively simple and cheap to implement in the Float64_x
 functions. Below are the base formulas and the corresponding
@@ -583,6 +562,28 @@ Another essential point is, that the 64-bit
 value u divided by 2<sup>64</sup> starts with a '1' bit and
 the result goes to [1/2, 1).
 The explicit rounding makes the extended divide rounding clearly faster.
+
+#### 4.2 The random bisection algorithm in functions
+
+Float64Bisect and Float64full are equivalent functions, with and without rounding.
+In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and 
+in [2<sup>-65</sup>, 1) Float64Bisect is equivalent to Float64_117.
+
+- _**Functions Float64_64, Float64_64 and Float64full partly or fully implement the random bisection algorithm**_.
+
+They are just 100 x faster software implementations than Float64Bisect.  
+
+Float64Bisect with rounding returns the same floats >= 2<sup>-1023</sup> as RandomReal:
+
+- _**Function RandomReal and implements the random bisection with rounding algorithm**_.
+
+This is a somewhat unexpected result considering the way rounding is done.
+The other way around:
+
+- _**The random bisection with rounding implements the real number to float
+process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
+
+Conclusion, the random bisection algorithm is possible to implement as a fast function.
 
 ### 5. The effect of rounding
 

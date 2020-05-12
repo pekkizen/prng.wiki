@@ -402,14 +402,14 @@ are handled by a single uint64 like in Float64_64. This includes 99.95% of all t
 
 ```Go
 func Float64full() float64 {
-    var exp uint64
-
+ 
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
-    if z <= 12 {                                  // 99.95% of cases
+    if z <= 12 {                                 // 99.95% of cases
         return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
     }
     z--
+    exp := uint64(0)
     for u == 0 {
         u = Rand64()
         z = uint64(bits.LeadingZeros64(u))
@@ -417,11 +417,11 @@ func Float64full() float64 {
         if exp + z >= 1074 { return 0 }
     }
     u = u << z | Rand64() >> (64 - z)
-    z += exp
-    if z < 1022 {
-        return math.Float64frombits((1022 - z) << 52 | u << 1 >> 12)
+    exp += z
+    if exp < 1022 {
+        return math.Float64frombits((1022 - exp) << 52 | u << 1 >> 12)
     }
-    return math.Float64frombits(u >> (z - 1022 + 12)) // subnormals
+    return math.Float64frombits(u >> (exp - 1022) >> 12) // 2^52 subnormal floats
 }
 ```
 
@@ -439,7 +439,7 @@ Drawing 0 (or any a priori fixed number) from the standard uniform distribution 
 
 Functions Float64_117 and RandomReal use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
 The exponent n must be < 1024.
-twoToMinus(n) is equivalent to math.Float64frombits((1023 - n) << 52).
+twoToMinus(n) is a shortcut of math.Float64frombits((1023 - n) << 52).
 
 ```Go
 func twoToMinus(n uint64) float64 {
@@ -450,7 +450,7 @@ func twoToMinus(n uint64) float64 {
 
 Function **_Float64_117_** is a specific function for at most two random uint64's.
 Float64_117 is an extension of Float64_64, and takes a single extra uint64
-in the case of more than eleven leading zeros, 0.025% of the cases.
+in the case of more than eleven leading zeros, 0.05% of the cases.
 
 ```Go
 func Float64_117() float64 {
@@ -473,6 +473,7 @@ floats than the 53-bit divide method.
 
 In a standard Go benchmark test loop the three functions (64, 117 and full) take practically the same
 execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
+Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.5 GHz.
 We may assume, that in an application Float64_64 with least code to load is the fastest, but this
 can be measured only by profiling the application.
 
@@ -565,19 +566,19 @@ The explicit rounding makes the extended divide rounding clearly faster.
 
 ### 5. The random bisection algorithm in functions
 
-Float64Bisect and Float64full are equivalent functions, with and without rounding.
-In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and 
+Float64Bisect and Float64full are fully equivalent functions, with and without rounding.
+In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and
 in [2<sup>-65</sup>, 1) Float64Bisect is equivalent to Float64_117.
 
 - _**Functions Float64_64, Float64_64 and Float64full partly or fully implement the random bisection algorithm**_.
 
-They are just 100 x faster software implementations than Float64Bisect.  
+They are just ~100 x faster software implementations than Float64Bisect.  
 
 Float64Bisect with rounding returns the same floats >= 2<sup>-1023</sup> as RandomReal:
 
 - _**Function RandomReal and implements the random bisection with rounding algorithm**_.
 
-This is a somewhat unexpected result considering the way rounding is done.
+This is a somewhat unexpected result considering the ways rounding is done.
 The other way around:
 
 - _**The random bisection with rounding implements the real number to float

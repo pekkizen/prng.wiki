@@ -6,11 +6,11 @@ are permitted worldwide, without royalty, in any medium, provided
 the copyright notice is preserved and a reference to this article is given.
 
 ## How to Get Uniform Random Floating-Point Numbers
-
+  
   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;
-  _Floating-point numbers are like fish; they are better safe in thick shoals._  _Those in  
-   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp; the thick smaller half will never get catched by a
-   uniform random float generator._  
+  _Floating-point numbers are like fish; they are better safe in thick shoals._ _Near zero  
+   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp; there are numbers, which will never
+  get catched by a uniform random float generator._  
 
 ### 1. Introduction
 
@@ -253,6 +253,11 @@ doesn't compute the floats. It just finds the right float and returns it.
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
 
+The random bisection algorithm implements a binary decimal to float encoder, but this is
+not a necessary interpretation. The same distribution is produced by any
+unbiased random binary selection, e.g by flipping a coin. So, also the
+concept of real numbers is not necessary.
+
 Function Float64Bisect is slow for use as a general
 random float generator, but it is a useful tool in validating other generators distributions.
 
@@ -394,15 +399,46 @@ The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 The distribution has 6.5 times more floats than the 53-bit divide method.
 
+Function **_Float64_117_** is an extension of Float64_64, and takes 
+a single extra uint64  in the case of more than eleven leading zeros, 0.05% of the cases.
+
+```Go
+func Float64_117() float64 {
+
+    u := Rand64()
+    z := uint64(bits.LeadingZeros64(u)) + 1
+    if z <= 12 {                                  // 99.95% of cases
+        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
+    }
+    z--
+    u = u << z | Rand64() >> (64 - z)
+    return float64(u >> 11) * twoToMinus(53 + z)  // * 2^-(53 + z)
+}
+```
+
+In [2<sup>-65</sup>, 1) the Float64_117 distribution is complete, every float is included.
+In [0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-117</sup>.
+An accuracy exceeding this is probably never needed. The distribution has 33 times more
+floats than the 53-bit divide method.  
+
+Function twoToMinus(n) returns 2<sup>-n</sup> as a float64.
+The exponent n must be < 1024. It is a a shortcut of 
+math.Float64frombits((1023 - n) << 52).
+
+```Go
+func twoToMinus(n uint64) float64 {
+    n  = (1023 - n) << 52
+    return *(*float64)(unsafe.Pointer(&n))
+}
+```
+
 Function **_Float64full_** expands the leading zeros concept to an arbitrary number of zeros and
 implements the uniform distribution of all floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
-
-
 ```Go
 func Float64full() float64 {
- 
+
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u)) + 1
     if z <= 12 {                                 // 99.95% of cases
@@ -437,53 +473,15 @@ Only a very small fraction of the floats in the full distribution are ever retur
 With a random generator capable to give 1074 zeros, Float64full can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
-Functions Float64_117 and RandomReal use function twoToMinus(n), which returns 2<sup>-n</sup> as a float64.
-The exponent n must be < 1024.
-twoToMinus(n) is a shortcut of math.Float64frombits((1023 - n) << 52).
-
-```Go
-func twoToMinus(n uint64) float64 {
-    n  = (1023 - n) << 52
-    return *(*float64)(unsafe.Pointer(&n))
-}
-```
-
-Function **_Float64_117_** is a specific function for at most two random uint64's.
-Float64_117 is an extension of Float64_64, and takes a single extra uint64
-in the case of more than eleven leading zeros, 0.05% of the cases.
-
-```Go
-func Float64_117() float64 {
-
-    u := Rand64()
-    z := uint64(bits.LeadingZeros64(u)) + 1
-    if z <= 12 {                                  // 99.95% of cases
-        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
-    }
-    z--
-    u = u << z | Rand64() >> (64 - z)
-    return float64(u >> 11) * twoToMinus(53 + z)  // * 2^-(53 + z)
-}
-```
-
-In [2<sup>-65</sup>, 1) the Float64_117 distribution is complete, every float is included.
-In [0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-117</sup>.
-An accuracy exceeding this is probably never needed. The distribution has 33 times more
-floats than the 53-bit divide method.  
-
 In a standard Go benchmark test loop the three functions (64, 117 and full) take practically the same
 execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
-Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.5 GHz.
+Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.6 GHz.
 We may assume, that in an application Float64_64 with least code to load is the fastest, but this
 can be measured only by profiling the application.
 
 Another full accuracy random float function *random_real.c* is
 by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
-Function **_RandomReal_** is random_real.c modified to faster Go code. Float64full with
-rounding is ~2 x faster, mainly because RandomReal needs two random uint64's.
-Actually RandomReal needs two uint64's only every second time, but checking this makes
-the function slower. From a same random stream RandomReal and Float64full with
-rounding return the same floats.
+Function **_RandomReal_** is random_real.c modified to faster Go code.
 RandomReal returns 0 after 1023 leading zeros.
 
 ```Go
@@ -501,7 +499,11 @@ func RandomReal() float64 {
 }
 ```
 
-
+Float64full with rounding is ~2 x faster than RandomReal,
+mainly because RandomReal needs two random uint64's.
+Actually RandomReal needs two uint64's only every second time, but checking this makes
+the function slower. From a same random stream RandomReal and Float64full with
+rounding return the same floats.
 
 #### 4.1 Modifying functions for rounding
 

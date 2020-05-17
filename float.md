@@ -43,8 +43,8 @@ assumed. The functions and code snippets presented are in [Go language](https://
 ### 2. Floating-point discretization of the continuous uniform distribution in [0, 1)
 
 The uniform distribution of floats in [0, 1) is not a generally well-defined concept.
-If every float is given a same probability, the distribution is uniform by definition,
-but mostly useless.  The distribution normally wanted is a floating point
+If every float is given the same probability, the distribution is uniform by definition,
+but mostly useless.  The distribution normally wanted is a floating-point
 approximation of the  _continuous uniform distribution_ of real random numbers r in [0, 1).
 This can be defined
 by its _cumulative distribution function (CDF)_
@@ -52,7 +52,7 @@ by its _cumulative distribution function (CDF)_
 - F(x) = P(r <= x) = x
 
 This distribution is called the _standard uniform distribution_. In a continuous
-uniform distribution a random variable has the same probability
+uniform distribution, a random variable has the same probability
 within all subintervals of the same size. Any discretization by floating-point
 numbers must approximate this property.
 
@@ -75,19 +75,19 @@ This distribution approximates the standard uniform distribution by
 a stepwise cumulative distribution function of equal size steps.
 The equivalence P(f = f<sub>k</sub>) =  the space f<sub>k</sub> occupies in the unit interval,
 is trivial for an evenly spaced distribution in [0, 1).
-For an unevenly spaced distribution, like floating point numbers, this is
+For an unevenly spaced distribution, like floating-point numbers, this is
 a necessary condition:
 
 - _**Every random number in a proper discretization of the standard uniform distribution must have
 a probability equal to the space it occupies in [0, 1)**._
 
 This condition doesn't depend on the spacing and [0, 1) can
-be divided to subintervals of different, even or uneven, spacings.
+be divided into subintervals of different, even or uneven, spacings.
 
-In measuring floating point number distances, the concept of
+In measuring floating-point number distances, the concept of
 [_ULP_](https://en.wikipedia.org/wiki/Unit_in_the_last_place)
 is generally used.
-An ULP means a _unit of least precision_ or a _unit in the last place_.
+A ULP means a _unit of least precision_ or a _unit in the last place_.
 The gap between two adjacent floats is 1 ULP.
 Two adjacent floats differ only in the least significand bit.
 ULP is in this article used as a **property of a floating-point number**:
@@ -109,7 +109,7 @@ have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup>
 &nbsp; is in &nbsp; [1/2<sup>-53</sup>, 1/2<sup>-52</sup>].
 
 The relative difference gives an upper bound on the relative error due to rounding.
-In this context one or the other end of the interval is called
+In this context, one or the other end of the interval is called
 [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the
@@ -138,7 +138,7 @@ distributions. The CDF and probability mass function are
 The distribution implements Perfect generator in the truncate mode
 and it is the maximal accurate floating-point discretization of
 the standard uniform distribution.
-However, by most definitions this discrete distribution itself is not uniform,
+However, by most definitions, this discrete distribution itself is not uniform,
 because of uneven spacing and unequal probabilities.
 The drawing random numbers from this distribution can be adjusted for
 rounding, i.e. to implement Perfect generator in the round to nearest mode.
@@ -156,16 +156,16 @@ uses expression _to compute floating-point numbers with a standard uniform distr
 generates _uniformly-distributed pseudo-random floating-point values in the range [0; 1]_
 and chooses _floating-point values in the range such that the
 probability that a given value is chosen is proportional to the distance between
-it and its two neighbors,_ but don't explain why to choose this way.
+it and its two neighbours,_ but don't explain why to choose this way.
 
 ### 3. The random bisection
 
-We can draw an any length finite approximation of a real number from the standard
+We can draw any length finite approximation of a real number from the standard
 uniform distribution by random bisection:
 
 - Divide the interval [0, 1] into two equal length halves. Select either one by random
 and repeat with the selected half. Stop when the interval length is less
-than desired accuracy. Return the interval middle value.
+than the desired accuracy. Return the interval middle value.
 
 The random bisection of the real interval [0, 1] is equivalent to selecting random
 bits to a binary decimal e.g. 0.011010011.... in [0, 1).
@@ -224,7 +224,7 @@ func Float64Bisect(round bool) float64 {
 
 Float64Bisect can return every float in [0, 1),
 e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
-This requires an Rand64() function capable of generating 1074 sequential random zeros.
+This requires a Rand64() function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n, must have
 at least n bits of internal state
 [(Vigna)](http://prng.di.unimi.it/). However capable an unbiased random generator is, it still
@@ -246,9 +246,9 @@ and functions can be faster, but not better approximations.
 The random bisection can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
-As an algorithm this binary search by bisection is quite dumb. From the first
+As an algorithm, this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisections and finally finds its own search key as the significand
-bits of the float found. In this regard the random bisection
+bits of the float found. In this regard, the random bisection
 doesn't compute the floats. It just finds the right float and returns it.
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
@@ -274,7 +274,7 @@ the backward compatibility of random streams of a standard library functions.
 
 Generally, library random functions use a discrete uniform distribution of evenly spaced
 float in [0, 1). Another approach is to use all or less floats in [0, 1) and assign individual
-float probabilities so, that the resulting distribution comply with the
+float probabilities so, that the resulting distribution complies with the
 discretization spacing condition.
 
 Almost always random floats are made by dividing a random integer by another integer.
@@ -316,7 +316,7 @@ The formula for f is equivalent to the 52-bit divide f = float64(u) / (1 << 52) 
 it gives only every second float compared to the 53-bit divide.
 All floats given have a '0' bit in the least significant position.  
 
-On the test setup the explicit method is not faster.
+On the test setup, the explicit method is not faster.
 The division by power of two (1 << 53) is a fast operation, which
 takes the same time as the multiplication by the constants 1.0/(1 << 53) or 0x1.0p-53,
 which give the same result.
@@ -340,7 +340,7 @@ func Float64_64() float64 {
 Below is a faster, equivalent function by explicitly building the float.
 The dividing by 2^zeros is made by subtracting the number of zeros from the exponent
 part in the 64-bit representation of the float.
-The 'u == 0' condition is necessary only, if 0 is wanted to the distribution.
+The 'u == 0' condition is necessary only if 0 is wanted to the distribution.
 Otherwise the smallest number returned is 2<sup>-65</sup>.
 The Go library function bits.LeadingZeros64 is a fast function
 and it makes Float64_64 (below) a practical choice with
@@ -389,7 +389,7 @@ Float64_64 distribution:
 - P(f <= 0.5) = 0.5 + 2<sup>-53</sup> ~ 0.5000000000000001
 - P(f = 0.5) = 2<sup>-53</sup>
 
-In the Float64_64 distribution every float has a probability equal to the
+In the Float64_64 distribution, every float has a probability equal to the
 space (mostly 1 ULP) it occupies in [0, 1). So, the distribution is a
 discretization of the standard uniform distribution.
 
@@ -432,7 +432,7 @@ func twoToMinus(n uint64) float64 {
 }
 ```
 
-Function **_Float64full_** expands the leading zeros concept to an arbitrary number of zeros and
+Function **_Float64full_** expands the concept of the leading zeros to an arbitrary number of zeros and
 implements the uniform distribution of all floats in [0, 1). Eleven or less leading zeros
 are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
 
@@ -467,16 +467,16 @@ Every float f<sub>k</sub> > 0 has probability ULP(f<sub>k</sub>).
 Longer random zero sequences simply don't happen even they are not impossible.
 It will take 405 years to get only 64 leading random zeros with probability 0.5,
 if one try takes one nanosecond. In widely used applications or large parallel
-simulations these 64 zeros may happen. But not 128 or more zeros.
+simulations, these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64full.
 With a random generator capable to give 1074 zeros, Float64full can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
-In a standard Go benchmark test loop the three functions (64, 117 and full) take practically the same
+In a standard Go benchmark test loop, the three functions (64, 117 and full) take practically the same
 execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
 Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.6 GHz.
-We may assume, that in an application Float64_64 with least code to load is the fastest, but this
+We may assume, that in an application Float64_64 with the least code to load is the fastest, but this
 can be measured only by profiling the application.
 
 Another full accuracy random float function *random_real.c* is
@@ -540,13 +540,13 @@ The first rounding method takes a 54-bit unsigned integer value,
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
 In the explicit rounding method, we cannot round only the 52-bit significand
-part, because in the case of all '1' bits, the rounding carries outside of the
+part, because, in the case of all '1' bits, the rounding carries outside of the
 52 bits. Therefore a 64-bit representation of the float is formed starting with
 the 11 exponent bits, not with a sign bit, and 53 random bits.
 A 1 is added to this 64-bit value and in the
 all '1' bits case, the adding carries to the exponent bits. The 64-bit value
 is then truncated to a 63-bit value by 1 bit right shift and it is now a proper float
-representation. With the divide method the carry over goes properly to the result without
+representation. With the divide method, the carryover goes properly to the result without
 any extra attention.
 Rounding slows down Float64_x functions ~10%.
 
@@ -564,7 +564,7 @@ if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value u divided by 2<sup>64</sup> starts with a '1' bit and
 the result goes to [1/2, 1).
-The explicit rounding makes the extended divide rounding clearly faster.
+The explicit rounding makes the extended divide rounding faster.
 
 ### 5. The random bisection algorithm in functions
 
@@ -608,11 +608,11 @@ with rounding
 
 The change in the probabilities make sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
-The probability is the same as the probability of getting a f = f<sub>k</sub>
+The probability is the same as the probability of getting an f = f<sub>k</sub>
 by Perfect generator's round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
-where the number of leading zeros change in the random bit stream.
+where the number of leading zeros change in the random bitstream.
 The points are
 
 - 1/2, 1/4, 1/8, ... 2<sup>-1022</sup> and 0.
@@ -646,21 +646,21 @@ with rounding
 
 #### 6.1 Conclusions of rounding
 
-Interpreting the random bit stream as a binary decimal and properly
+Interpreting the random bitstream as a binary decimal and properly
 rounding it to the nearest floating-point number may feel like
 the right thing to do. But we can as well select one of the two
-adjacent floats at random and get the the same distribution and
+adjacent floats at random and get the same distribution and
 probabilities. Perfect generator essentially does this in the round to the nearest mode.
 
 If the rounding is properly done by selecting the bigger one from the two adjacent floats
-by the next incoming bit = '1', we get a more accurate binary desimal to
+by the next incoming bit = '1', we get a more accurate binary decimal to
 floating-point encoding as a nice bonus, but this is not necessary.
-The proper rounding is however a simple, cheap and compatible way to do the
+The proper rounding is, however, a simple, cheap and compatible way to do the
 selection in different functions.
 
 - **_Rounding a number properly and "rounding" by random produce the same distribution._**
 
-From two adjacent floats we can select the smaller one or either one
+From two adjacent floats, we can select the smaller one or either one
 by random. It is not clear, which selection produces better discretization of
 the standard uniform distribution. It may feel good to use one more
 bit of randomness in the process, but even if this is the proper thing to do,
@@ -668,13 +668,13 @@ the differences in the distributions are so tiny, that it's hard to see them aff
 The only effect of rounding is, that it
 produces 25% smaller probability for every 2<sup>52</sup>th float, which
 are 1022 floats in total or e.g. 64 floats in [2<sup>-64</sup>, 1).
-The essential point is, that generator deliveres floats with the
+The essential point is, that generator delivers floats with the
 right probabilities, but the conceptual model behind calculations may be anything,
 as long as it produces the right results.
 
 If the two distributions are regarded as equal, the
 rounding methods can be used, if the 1 is wanted into the distribution.
-Otherwise there is no reason to use rounding.
+Otherwise, there is no reason to use rounding.
 
 ### 7. Conclusions
 

@@ -10,7 +10,7 @@ the copyright notice is preserved and a reference to this article is given.
   &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp;
   _Floating-point numbers are like fish; they are better safe in thick shoals._ _Near zero  
    &nbsp; &nbsp; &nbsp;&nbsp; &nbsp; &nbsp; there are numbers, which will never
-  get catched by a uniform random float generator._  
+  get caught by a uniform random float generator._  
 
 ### 1. Introduction
 
@@ -24,7 +24,7 @@ floats._
 
 This article presents,
 
-1. how to discretise the standard uniform distribution by floating-point numbers,
+1. how to discretize the standard uniform distribution by floating-point numbers,
 2. the concept of the complete uniform distribution of floating-point numbers in [0, 1),
 3. the concept of the perfect random floating-point number generator,
 4. the method of random bisection to draw random numbers from the complete uniform distribution,
@@ -196,7 +196,7 @@ func Float64Bisect(round bool) float64 {
     left, mean, right := 0.0, 0.5, 1.0
     for {
         u := Rand64()
-        for b := 0; b < 64; b++
+        for b := 0; b < 64; b++ {
 
             if u & (1<<63) != 0 {       // take the leftmost bit of u
                 left = mean             // '1' bit -> select the right half, big numbers
@@ -399,7 +399,7 @@ The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 The distribution has 6.5 times more floats than the 53-bit divide method.
 
-Function **_Float64_117_** is an extension of Float64_64, and takes 
+Function **_Float64_117_** is an extension of Float64_64, and takes
 a single extra uint64  in the case of more than eleven leading zeros, 0.05% of the cases.
 
 ```Go
@@ -422,7 +422,7 @@ An accuracy exceeding this is probably never needed. The distribution has 33 tim
 floats than the 53-bit divide method.  
 
 Function twoToMinus(n) returns 2<sup>-n</sup> as a float64.
-The exponent n must be < 1024. It is a a shortcut of 
+The exponent n must be < 1024. It is a a shortcut of
 math.Float64frombits((1023 - n) << 52).
 
 ```Go
@@ -608,7 +608,7 @@ with rounding
 
 The change in the probabilities make sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
-The probability is the same as the probability of getting an f = f<sub>k</sub>
+The probability is the same as the probability of getting a f = f<sub>k</sub>
 by Perfect generator's round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,

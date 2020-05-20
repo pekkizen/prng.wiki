@@ -422,7 +422,7 @@ An accuracy exceeding this is probably never needed. The distribution has 33 tim
 floats than the 53-bit divide method.  
 
 Function twoToMinus(n) returns 2<sup>-n</sup> as a float64.
-The exponent n must be < 1024. It is a a shortcut of
+The exponent n must be <= 1022. It is a a shortcut of
 math.Float64frombits((1023 - n) << 52).
 
 ```Go
@@ -485,7 +485,7 @@ Function **_RandomReal_** is random_real.c adapted to Go code.
 
 ```Go
 func RandomReal() float64 {
-    var exp uint64
+
     u := Rand64()
     z := uint64(bits.LeadingZeros64(u))
     exp := uint64(64)
@@ -507,11 +507,12 @@ func RandomReal() float64 {
 }
 ```
 
-RandomReal distribution includes all floats in [2^-1022, 1] and
-practically all subnormal floats in [0, 2^-1022). Or maybe all
+RandomReal distribution includes all floats in [2<sup>-1022</sup>, 1] and
+practically all subnormal floats in [0, 2<sup>-1022</sup>). Or maybe all
 subnormals, but this is not simple to test, for now.
 From the same random stream, RandomReal and Float64full with
-rounding return the same floats in [2^-1022, 1]. In [0, 2^-1022) they mostly
+rounding return the same floats in [2<sup>-1022</sup>, 1].
+In [0, 2<sup>-1022</sup>) they mostly
 return the same float and if not, the difference is not more than one ULP.
 
 Float64full with rounding is ~2 x faster than RandomReal,
@@ -557,7 +558,7 @@ rounding formulas.
 
 ```
 
-The first rounding method takes a 54-bit unsigned integer value,
+The extended divide with rounding takes a 54-bit unsigned integer value,
 adds 1 to it and then truncates it to a 53-bit value.
 This brings 1 to the distribution with the probability 2<sup>-54</sup>.
 In the explicit rounding method, we cannot round only the 52-bit significand

@@ -121,14 +121,14 @@ and delivers them through a real number to float converter.
 The converter has two selectable modes: round to the nearest and truncate down.
 Rounding up would lose zero, which is no option. The truncate down mode
 loses the 1, which mostly is wanted. The round to the nearest mode gives
-both 0 and 1, but with half of the probability of their neighbours.
+both 0 and 1, but with half of the probability of their neighbors.
 This is the best random float generator we ever could have. The round and
 truncate modes can be argued.
 This generator is referenced by the name Perfect generator.
 
  _**The complete uniform distribution of floating-point numbers in [0, 1)**_
 is defined as a distribution, where every float f in [0, 1)
-is included and has the probability  ULP(f).
+is included and has the probability of ULP(f).
 The distribution consists of 1023 linked evenly spaced discrete uniform
 distributions. The CDF and probability mass function are
 
@@ -182,7 +182,7 @@ random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence e.g. 0.0110... in [0, 1).
 Float64Bisect encodes this to a float64 by selecting the right half of the interval
 with a '1' bit and the left half with a '0' bit. Float64Bisect implements also
-optional rounding of the binary decimal number at the final step, when
+optional rounding of the binary decimal number at the final step when
 one of the two adjacent floats must be selected.
 Without rounding the smaller float is always selected, which
 ensures, that we never get a 1. With rounding the bigger float is selected,
@@ -225,7 +225,7 @@ func Float64Bisect(round bool) float64 {
 Float64Bisect can return every float in [0, 1),
 e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
 This requires a Rand64() function capable of generating 1074 sequential random zeros.
-A generator capable to produce a zero sequence of length n, must have
+A generator capable to produce a zero sequence of length n must have
 at least n bits of internal state
 [(Vigna)](http://prng.di.unimi.it/). However capable an unbiased random generator is, it still
 never generates 1074 sequential random zeros.
@@ -259,7 +259,7 @@ unbiased random binary selection, e.g by flipping a coin. So, also the
 concept of real numbers is not necessary.
 
 Function Float64Bisect is slow for use as a general
-random float generator, but it is a useful tool in validating other generators distributions.
+random float generator, but it is a useful tool in validating other generators' distributions.
 
 ### 4. Functions for a uniformly distributed float64 in [0, 1)
 
@@ -269,11 +269,11 @@ presents quite unnecessary problems in the current widely used uniform float fun
 One example is Go math/rand Float64, which is documented
 _Float64 returns, as a float64, a pseudo-random number in [0.0,1.0)_.
 Go Float64 doesn't return a strictly uniformly distributed number.
-This would be very easy to fix, but fixing in Go and others, would break
-the backward compatibility of random streams of a standard library functions.
+This would be very easy to fix, but fixing in Go and others would break
+the backward compatibility of random streams of standard library functions.
 
 Generally, library random functions use a discrete uniform distribution of evenly spaced
-float in [0, 1). Another approach is to use all or less floats in [0, 1) and assign individual
+float in [0, 1). Another approach is to use all or fewer floats in [0, 1) and assign individual
 float probabilities so, that the resulting distribution complies with the
 discretization spacing condition.
 
@@ -319,7 +319,7 @@ All floats given have a '0' bit in the least significant position.
 On the test setup, the explicit method is not faster.
 The division by power of two (1 << 53) is a fast operation, which
 takes the same time as the multiplication by the constants 1.0/(1 << 53) or 0x1.0p-53,
-which give the same result.
+which gives the same result.
 
 The previous methods unnecessarily lose accuracy, if the random uint64 has leading zeros.
 The uint64 can have up to 11 leading zeros and still have 53 bits for the full float64 accuracy.
@@ -344,7 +344,7 @@ The 'u == 0' condition is necessary only if 0 is wanted to the distribution.
 Otherwise the smallest number returned is 2<sup>-65</sup>.
 The Go library function bits.LeadingZeros64 is a fast function
 and it makes Float64_64 (below) a practical choice with
-2.5 ns execution time with Rand64() using [xoroshiro128**](http://prng.di.unimi.it/).
+2.6 ns execution time with Rand64() using [xoroshiro128**](http://prng.di.unimi.it/).
 
 ```Go
     u := Rand64()
@@ -399,7 +399,7 @@ The spacing 2<sup>-53</sup> near zero and especially the gap [0, 2<sup>-53</sup>
 The spacing 2<sup>-64</sup> puts 2048 floats in the [0, 2<sup>-53</sup>) gap.
 The distribution has 6.5 times more floats than the 53-bit divide method.
 
-Function **_Float64_117_** is an extension of Float64_64, and takes
+Function **_Float64_117_** is an extension of Float64_64, and it takes
 a single extra uint64  in the case of more than eleven leading zeros, 0.05% of the cases.
 
 ```Go
@@ -465,7 +465,7 @@ The Float64full distribution includes all floats in [0, 1).
 Every float f<sub>k</sub> > 0 has probability ULP(f<sub>k</sub>).
 
 Longer random zero sequences simply don't happen even they are not impossible.
-It will take 405 years to get only 64 leading random zeros with probability 0.5,
+It will take 405 years to get only 64 leading random zeros with probability 0.5
 if one try takes one nanosecond. In widely used applications or large parallel
 simulations, these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
@@ -473,37 +473,51 @@ Only a very small fraction of the floats in the full distribution are ever retur
 With a random generator capable to give 1074 zeros, Float64full can return 0, but this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
-In a standard Go benchmark test loop, the three functions (64, 117 and full) take practically the same
-execution time ~2.5 ns. In the same test loop the 53-bit divide method takes 1.6 ns.
+In a standard Go benchmark test loop, the three functions (64, 117, and full) take practically the same
+execution time ~2.6 ns. In the same test loop the 53-bit divide method takes 1.7 ns.
 Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.6 GHz.
 We may assume, that in an application Float64_64 with the least code to load is the fastest, but this
 can be measured only by profiling the application.
 
 Another full accuracy random float function *random_real.c* is
 by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
-Function **_RandomReal_** is random_real.c modified to faster Go code.
-RandomReal returns 0 after 1023 leading zeros.
+Function **_RandomReal_** is random_real.c adapted to Go code.
 
 ```Go
 func RandomReal() float64 {
     var exp uint64
     u := Rand64()
+    z := uint64(bits.LeadingZeros64(u))
+    exp := uint64(64)
     for u == 0 {
         u = Rand64()
+        z = uint64(bits.LeadingZeros64(u))
         exp += 64
-        if exp == 1024 { return 0 }
+       if exp + z > 1074 + 64 { return 0 }
+
     }
-    z := uint64(bits.LeadingZeros64(u))
+    exp += z
     u = u << z | Rand64() >> (64 - z)
-    return float64(u | 1) / (1<<64) * twoToMinus(exp + z)  // * 2^-(exp + z)
+    f := float64(u | 1)  // rounding
+    if exp > 1022 {
+        f *= 0X1.0p-1022
+        exp -= 1022
+    }
+    return f * twoToMinus(exp)
 }
 ```
+
+RandomReal distribution includes all floats in [2^-1022, 1] and
+practically all subnormal floats in [0, 2^-1022). Or maybe all
+subnormals, but this is not simple to test, for now.
+From the same random stream, RandomReal and Float64full with
+rounding return the same floats in [2^-1022, 1]. In [0, 2^-1022) they mostly
+return the same float and if not, the difference is not more than one ULP.
 
 Float64full with rounding is ~2 x faster than RandomReal,
 mainly because RandomReal needs two random uint64's.
 Actually RandomReal needs two uint64's only every second time, but checking this makes
-the function slower. From a same random stream RandomReal and Float64full with
-rounding return the same floats.
+the function slower.
 
 #### 4.1 Modifying functions for rounding
 
@@ -534,6 +548,13 @@ rounding formulas.
     r2 = math.Float64frombits(u)
                                               // RandomReal rounding method
     r3 = float64(u | 1) / (1<<64) / pow       // set the last bit of u to 1
+
+    E.g. function Float64_64
+    without rounding
+      return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
+    with rounding
+      return math.Float64frombits((((1023 - z) << 53 | u << z >> 11) + 1) >> 1)
+
 ```
 
 The first rounding method takes a 54-bit unsigned integer value,
@@ -559,11 +580,11 @@ For the same u1 and u2, also the random bisection with rounding returns the same
 The first two methods do the rounding explicitly and the RandomReal method
 leaves it to the CPU.
 Setting the last bit to '1' by (u|1) in RandomReal is essential.
-This prevents the IEEE 754 "ties to even" rule rounding downwards,
+This prevents the IEEE 754 "ties to even" rule rounding downwards
 if u ends with a '0' bit.
 Another essential point is, that the 64-bit
 value u divided by 2<sup>64</sup> starts with a '1' bit and
-the result goes to [1/2, 1).
+the result goes to [1/2, 1].
 The explicit rounding makes the extended divide rounding faster.
 
 ### 5. The random bisection algorithm in functions
@@ -572,11 +593,13 @@ Float64Bisect and Float64full are fully equivalent functions, with and without r
 In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and
 in [2<sup>-65</sup>, 1) Float64Bisect is equivalent to Float64_117.
 
-- _**Functions Float64_64, Float64_64 and Float64full partly or fully implement the random bisection algorithm**_.
+- _**Functions Float64_64, Float64_117, and Float64full partly or fully implement the random bisection algorithm**_.
 
 They are just ~100 x faster software implementations than Float64Bisect.  
 
-Float64Bisect with rounding returns the same floats >= 2<sup>-1023</sup> as RandomReal:
+Float64Bisect with rounding returns the same floats >= 2<sup>-1022</sup> as RandomReal
+and in [0, 2<sup>-1022</sup>) the difference of the floats is at most one
+ULP ~2<sup>-1074</sup>.
 
 - _**Function RandomReal and implements the random bisection with rounding algorithm**_.
 
@@ -586,14 +609,14 @@ The other way around:
 - _**The random bisection with rounding implements the real number to float
 process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
 
-Conclusion, the random bisection algorithm is possible to implement as a fast function.
+In conclusion, the random bisection algorithm is possible to implement as a fast function.
 
 ### 6. The effect of rounding
 
-The three different rounding methods in the random bisection, random_real.c and Float64fullR
+The three different rounding methods in the random bisection, random_real.c, and Float64fullR
 produce the same numbers and probability distributions.
 From the way the random bisection
-do the rounding, it is easy to derive the changed individual probabilities and
+do the rounding, it is easy to derive the changed probability mass function and
 the cumulative distribution function:  
 
 without rounding
@@ -606,9 +629,9 @@ with rounding
 - P(f = f<sub>k</sub>) &nbsp;  = &nbsp; ULP(f<sub>k-1</sub>) / 2 + ULP(f<sub>k</sub>) / 2
 - P(f <= f<sub>k</sub>) = &nbsp;f<sub>k</sub> + ULP(f<sub>k</sub>) / 2
 
-The change in the probabilities make sense.
+The change in the probabilities makes sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
-The probability is the same as the probability of getting a f = f<sub>k</sub>
+The probability is the same as the probability of getting an f = f<sub>k</sub>
 by Perfect generator's round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
@@ -625,7 +648,7 @@ At these points f<sub>k</sub>
 
 The rounding takes 1/4 of the probability from these points and the sum of the taken
 probability is carried up and assigned to the 1.
-The zero is a special case, which probability (2<sup>-1075</sup>) is halved.
+The zero is a special case, which probability is halved.
 The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a 1.
 
 The cumulative distribution function is shifted 0.5 ULPs forward.
@@ -692,5 +715,5 @@ Float64_64, which is a small and fast function, an extension of the 53-bit
 divide method. At the cost of 1.7 x the 53-bit divide, it can return every float in
 99.975% of the length of the unit interval
 and near zero it has 2048 x denser distribution than the 53-bit divide.
-Extensions of Float64_64, functions Float64_117 and Float64full
+Extensions of Float64_64, functions Float64_117 and Float64full,
 can be used for denser or full distribution.

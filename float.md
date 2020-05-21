@@ -366,7 +366,7 @@ Near 1 the individual float probability is 2048 x the probability near 0, but ne
 floats to select in a same length interval.
 
 The all over ratio of '1' bits in the least significant position is 0.49975,
-because all floats from [0, 2<sup>-12</sup>) have '0' as the last significand bit.
+because all floats from [0, 2<sup>-12</sup>) have a '0' as the last significand bit.
 
 The float distribution has a discrete CDF
 
@@ -480,12 +480,13 @@ if one try takes one nanosecond. In widely used applications or large parallel
 simulations, these 64 zeros may happen. But not 128 or more zeros.
 Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64full.
-With a random generator capable to give 1074 zeros, Float64full can return 0, but this never happens.
+With a random generator capable to give 1074 zeros, Float64full can return 0,
+but with an unbiased generator this never happens.
 Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
 
-In a standard Go benchmark test loop, the three functions (64, 117, and full) take practically the same
+In a standard Go benchmark test loop, the three functions (64, 117 and full) take practically the same
 execution time ~2.6 ns. In the same test loop, the 53-bit divide method takes 1.7 ns.
-Timings were run by the standard Go compiler and i7-1065G7 CPU running benchmarks @ ~3.6 GHz.
+Timings were run by the standard Go compiler 1.14.3 and i7-1065G7 CPU running benchmarks @ ~3.6 GHz.
 We may assume, that in an application Float64_64 with the least code to load is the fastest, but this
 can be measured only by profiling the application.
 
@@ -522,7 +523,7 @@ return the same float and if not, the difference is not more than one ULP = 2<su
 Float64full with rounding is ~2 x faster than RandomReal,
 mainly because RandomReal needs two random uint64's.
 Actually, RandomReal needs two uint64's only every second time, but checking this makes
-the function slower. RandomReal uses a faster substitution for the math.Ldexp function
+the function slower. RandomReal uses a faster substitution for the Go math.Ldexp function
 in the exponentiation. math.Ldexp would make RandomReal twice slower.
 The both ldexp-functions give the same result (in RandomReal).
 ldexp(f, exp) returns f * 2<sup>-exp</sup> as a float64.
@@ -530,7 +531,7 @@ ldexp(f, exp) returns f * 2<sup>-exp</sup> as a float64.
 ```Go
 func ldexp(f float64, exp uint64) float64 {
     if exp > 1022 {
-        f *= 0X1.0p-1022
+        f *= 0X1.0p-1022  // * 2^-1022
         exp -= 1022
     }
     return f * twoToMinus(exp)
@@ -615,7 +616,7 @@ Float64Bisect and Float64full are fully equivalent functions, with and without r
 In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and
 in [2<sup>-65</sup>, 1) Float64Bisect is equivalent to Float64_117.
 
-- _**Functions Float64_64, Float64_117, and Float64full partly or fully implement the random bisection algorithm**_.
+- _**Functions Float64_64, Float64_117 and Float64full partly or fully implement the random bisection algorithm**_.
 
 They are just ~100 x faster software implementations than Float64Bisect.  
 
@@ -635,7 +636,7 @@ In conclusion, the random bisection algorithm is possible to implement as a fast
 
 ### 6. The effect of rounding
 
-The three different rounding methods in the random bisection, random_real.c, and Float64fullR
+The three different rounding methods in the random bisection, random_real.c and Float64fullR
 produce the same numbers and probability distributions.
 From the way the random bisection
 do the rounding, it is easy to derive the changed probability mass function and

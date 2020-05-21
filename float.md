@@ -274,6 +274,10 @@ the backward compatibility of random streams of standard library functions.
 [Here](https://github.com/golang/go/issues/12290) is a discussion of the
 Go problem and problems of random uniform floats in general.
 
+The functions presented use Go standard library functions
+math.Float64frombits and bits.LeadingZeros64, which are
+for brevity referenced here as floatFrombits and leadingZeros.
+
 Mostly library random functions use a discrete uniform distribution of evenly spaced
 float in [0, 1). Another approach is to use all or fewer floats in [0, 1) and assign individual
 float probabilities so, that the resulting distribution complies with the
@@ -314,7 +318,7 @@ decimal with an implicit '1' bit as the whole part: 1.u is a number in
 
 ```Go  
     u = Rand64() >> 12
-    f = math.Float64frombits(1023 << 52 | u ) - 1
+    f = floatFrombits(1023 << 52 | u ) - 1
  ```
 
 The formula for f is equivalent to the 52-bit divide f = float64(u) / (1 << 52) and
@@ -336,13 +340,13 @@ causes returning 0/0 = NaN.
 func Float64_64() float64 {
     u := Rand64()
     if u == 0 { return 0 }
-    z := uint64(bits.LeadingZeros64(u))      // z is number of leading zeros in u
+    z := uint64(leadingZeros(u))             // z is number of leading zeros in u
     f := float64(u << z >> 11) / (1<<53)     // f goes to [1/2, 1)
     return  f / float64(uint64(1 << z))      // divide by 2^leadingzeros
 }
 ```
 
-Below is a faster, equivalent function by explicitly building the float.
+Below is a ~20% faster, equivalent function by explicitly building the float.
 The dividing by 2^zeros is made by subtracting the number of zeros from the exponent
 part in the 64-bit representation of the float.
 The 'u == 0' condition is necessary only if 0 is wanted to the distribution.
@@ -354,9 +358,9 @@ and it makes Float64_64 (below) a practical choice with
 ```Go
     u := Rand64()
     if u == 0 { return 0 }
-    z := uint64(bits.LeadingZeros64(u)) + 1
+    z := uint64(leadingZeros(u)) + 1
     u = u << z                                // skip zeros and the next '1' bit
-    return math.Float64frombits((1023 - z) << 52 | u >> 12)
+    return floatFrombits((1023 - z) << 52 | u >> 12)
 ```
 
 In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
@@ -415,9 +419,9 @@ a single extra uint64  in the case of more than eleven leading zeros, 0.05% of t
 func Float64_117() float64 {
 
     u := Rand64()
-    z := uint64(bits.LeadingZeros64(u)) + 1
+    z := uint64(leadingZeros(u)) + 1
     if z <= 12 {                                  // 99.95% of cases
-        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
+        return floatFrombits((1023 - z) << 52 | u << z >> 12)
     }
     z--
     u = u << z | Rand64() >> (64 - z)
@@ -433,7 +437,7 @@ in the significand is not detectable different from 0.5.
 
 Function twoToMinus(n) returns 2<sup>-n</sup> as a float64.
 The exponent n must be <= 1022. It is equivalent to
-math.Float64frombits((1023 - n) << 52).
+floatFrombits((1023 - n) << 52).
 
 ```Go
 func twoToMinus(n uint64) float64 {
@@ -450,24 +454,24 @@ are handled by a single uint64 like in Float64_64. This includes 99.95% of all t
 func Float64full() float64 {
 
     u := Rand64()
-    z := uint64(bits.LeadingZeros64(u)) + 1
+    z := uint64(leadingZeros(u)) + 1
     if z <= 12 {                                 // 99.95% of cases
-        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)  
+        return floatFrombits((1023 - z) << 52 | u << z >> 12)  
     }
     z--
     exp := uint64(0)
     for u == 0 {
         u = Rand64()
-        z = uint64(bits.LeadingZeros64(u))
+        z = uint64(leadingZeros(u))
         exp += 64
         if exp + z >= 1074 { return 0 }
     }
     u = u << z | Rand64() >> (64 - z)
     exp += z
     if exp < 1022 {
-        return math.Float64frombits((1022 - exp) << 52 | u << 1 >> 12)
+        return floatFrombits((1022 - exp) << 52 | u << 1 >> 12)
     }
-    return math.Float64frombits(u >> (exp - 1022) >> 12) // 2^52 subnormal floats
+    return floatFrombits(u >> (exp - 1022) >> 12) // 2^52 subnormal floats
 }
 ```
 
@@ -498,11 +502,11 @@ Function **_RandomReal_** is random_real.c adapted to Go code.
 func RandomReal() float64 {
 
     u := Rand64()
-    z := uint64(bits.LeadingZeros64(u))
+    z := uint64(leadingZeros(u))
     exp := uint64(64)
     for u == 0 {
         u = Rand64()
-        z = uint64(bits.LeadingZeros64(u))
+        z = uint64(leadingZeros(u))
         exp += 64
         if exp + z > 1074 + 64 { return 0 }
 
@@ -522,7 +526,7 @@ return the same float and if not, the difference is not more than one ULP = 2<su
 
 Float64full with rounding is ~2 x faster than RandomReal,
 mainly because RandomReal needs two random uint64's.
-Actually, RandomReal needs two uint64's only every second time, but checking this makes
+Actually RandomReal needs two uint64's only every second time, but checking this makes
 the function slower. RandomReal uses a faster substitution for the Go math.Ldexp function
 in the exponentiation. math.Ldexp would make RandomReal twice slower.
 The both ldexp-functions give the same result (in RandomReal).
@@ -550,7 +554,7 @@ rounding formulas.
 
 ```Go
     u1 = Rand64()                             // we assume here u1 > 0
-    z = uint64(bits.LeadingZeros64(u1))       // z is number of leading zeros
+    z = uint64(leadingZeros(u1))              // z is number of leading zeros
     pow = float64(uint64(1 << z))
     u2 = Rand64()
     u = u1 << z | u2 >> (64 - z)              // u starts with a '1' bit + 63 random bits
@@ -563,20 +567,20 @@ rounding formulas.
     r1 = float64(u) / (1<<53) / pow
 
     u = (1022 - z) << 52 | (u << 1 >> 12)     // Explicit method
-    f2 = math.Float64frombits(u)
+    f2 = floatFrombits(u)
                                               // Explicit method with rounding
     u = (1022 - z) << 53 | u << 1 >> 11       // u is 11 exponent bits + 53 random bits
     u += 1                                    // add 1 to 64-bit value
     u = u >> 1                                // truncate to 63-bit value
-    r2 = math.Float64frombits(u)
+    r2 = floatFrombits(u)
                                               // RandomReal rounding method
     r3 = float64(u | 1) / (1<<64) / pow       // set the last bit of u to 1
 
     E.g. adapting function Float64_64 for rounding
     without rounding
-        return math.Float64frombits((1023 - z) << 52 | u << z >> 12)
+        return floatFrombits((1023 - z) << 52 | u << z >> 12)
     with rounding
-        return math.Float64frombits((((1023 - z) << 53 | u << z >> 11) + 1) >> 1)
+        return floatFrombits((((1023 - z) << 53 | u << z >> 11) + 1) >> 1)
 
 ```
 

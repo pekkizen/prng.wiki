@@ -444,6 +444,7 @@ The exponent n must be <= 1022. twoToMinus(n) is equivalent to
 floatFrombits((1023 - n) << 52).
 
 ```Go
+// twoToMinus(n) returns 2^-n as a float64.
 func twoToMinus(n uint64) float64 {
     n  = (1023 - n) << 52
     return *(*float64)(unsafe.Pointer(&n))
@@ -452,7 +453,7 @@ func twoToMinus(n uint64) float64 {
 
 Function **_Float64full_** expands the concept of the leading zeros to an arbitrary number of zeros and
 implements the uniform distribution of all floats in [0, 1). Eleven or less leading zeros
-are handled by a single uint64 like in Float64_64. This includes 99.95% of all the cases.
+are handled by a single uint64 like in Float64_64. This includes 99.975% of all the cases.
 
 ```Go
 func Float64full() float64 {
@@ -472,9 +473,9 @@ func Float64full() float64 {
     u = u << z | Rand64() >> (64 - z)
     exp += z
     if exp < 1022 {
-        return float64frombits((1022 - exp) << 52 | u << 1 >> 12)
+        return floatFrombits((1022 - exp) << 52 | u << 1 >> 12)
     }
-    return float64frombits(u >> (exp - 1022) >> 12) // 2^52 subnormal floats
+    return floatFrombits(u >> (exp - 1022) >> 12) // 2^52 subnormal floats
 }
 ```
 
@@ -489,7 +490,8 @@ Most random number generators don't give long zero sequences anyway.
 Only a very small fraction of the floats in the full distribution are ever returned by Float64full.
 With a random generator capable to give 1074 zeros, Float64full can return 0,
 but with an unbiased generator this never happens.
-Drawing 0 (or any a priori fixed number) from the standard uniform distribution is impossible by definition.
+Drawing 0 (or any a priori fixed number) from the continuous standard uniform distribution
+is impossible by definition.
 
 In a standard Go benchmark test loop, the three functions (64, 117 and full) take practically the same
 execution time ~2.6 ns. In the same test loop, the 53-bit divide method takes 1.7 ns.
@@ -521,7 +523,7 @@ func RandomReal() float64 {
 RandomReal distribution includes all floats in [2<sup>-1022</sup>, 1] and
 practically all subnormal floats in [0, 2<sup>-1022</sup>). Or maybe all
 subnormals, but this is not simple to test, for now.
-From the same random stream, RandomReal and Float64full with
+From the same random stream, RandomReal and random bisecting with
 rounding return the same floats in [2<sup>-1022</sup>, 1].
 In [0, 2<sup>-1022</sup>) they mostly (98.6%)
 return the same float and if not, the difference is not more than one ULP = 2<sup>-1074</sup>.
@@ -530,14 +532,14 @@ Float64full with rounding is ~2 x faster than RandomReal,
 mainly because RandomReal needs two random uint64's.
 Actually RandomReal needs two uint64's only every second time, but checking this makes
 the function slower. RandomReal uses a significantly
-faster substitution for the Go math.Ldexp function in the exponentiation.
+faster special substitution for the Go math.Ldexp function in the exponentiation.
 The both ldexp-functions give the same result for normal floats.
 For subnormal floats they differ 1 ULP in ~0.1% of the cases.
 This ldexp difference doesn't explain the whole difference between
-RandomReal and Float64full functions.
-ldexp(f, exp) returns f * 2<sup>-exp</sup> as a float64.
+RandomReal and random bisecting functions.
 
 ```Go
+// ldexp(f, exp) returns f * 2^-exp as a float64.
 func ldexp(f float64, exp uint64) float64 {
     if exp > 1022 {
         f *= 0X1p-1022  // f *= 2^-1022
@@ -643,7 +645,7 @@ The other way around:
 - _**The random bisection with rounding implements the real number to float
 process described by [Campbell (2014)](http://prng.di.unimi.it/random_real.c).**_
 
-In conclusion,  
+In conclusion,
 the random bisection algorithm is possible to implement as a fast function and
 floating-point divide/multiply by powers of two is exact, at least by the amd64 CPU used.
 

@@ -555,9 +555,9 @@ Unless we are somehow simulating very rare events, ldexp in RandomReal and the c
 subnormal floats in Float64full are not needed. Slightly faster, especially RandomReal,
 and smaller functions could just cut off before 1023 leading zeros.
 
-#### 4.1 Very fast ramdon float64 functions
+#### 4.1 Very fast random float64 functions
 
-The time spent producing random float64's mainly goes to the generating the random
+The time spent producing pseudorandom float64's mainly goes to the generating the random
 uint64 values. If we replace the "full" random number generator by a simple
 multiplicative congruential pseudorandom number generator mod 2^64, we will
 get somethig like:
@@ -569,16 +569,18 @@ func FastFloat64(state *uint64) (next float64) {
 }
 ```
 
+In a standard Go bechmark loop FastFloat64 takes 0.8 ns and
+Float64 1.4 ns.
 The multiplier is picked from the Table 6 in
 [Steele and Vigna (2020)](https://arxiv.org/pdf/2001.05304.pdf).
-The muliplication by 0xe9c5aaa5 is done by modulo 2^64, which the
+The multiplication by 0xe9c5aaa5 is done by modulo 2^64, which the
 contemporay CPU's natively do very efficiently. With the 32-bit constant the
 intermediate product is 96-bit number,
 from which 32 high bits and 11 low bits are rejected.
 FastFloat64 uses 53 middle bit of 96-bit number, which may or may not
-produce 52 good significand bits for the float64. This is a small
+produce 53 good bits for the float64. This is a small
 reasearch topic: _find good multipliers for float64 generation_ and
-test the results against the other methods. With simple and not
+test the results against the other methods. With a simple and not
 comprehensive statistical testing the uniform distributions of
 the float64 values don't differ between functions FastFloat64 and Float64.
 

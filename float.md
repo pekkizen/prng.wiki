@@ -97,7 +97,9 @@ ULP is in this article used as a **property of a floating-point number**:
 
 In
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), ULP is defined as a property of a real number.
-In floating-point rounding, numbers within ULP(f) / 2 from f are rounded to f.
+In floating-point rounding, numbers < ULP(f) / 2 from f are rounded to f. If ULP(f) / 2 is exactly between
+two adjacent floats rounding is made to the float with '0' at the least swignificant position,
+the is the ties to even rule.
 
 The floats in [0, 1) (excluding subnormals) are exponentially distributed so that
 
@@ -107,10 +109,10 @@ have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup>
 
 - for all floats, the relative difference
 (f<sub>k+1</sub> - f<sub>k</sub>) / f<sub>k</sub> = ULP(f<sub>k</sub>) / f<sub>k</sub>
-&nbsp; is in &nbsp; [1/2<sup>-53</sup>, 1/2<sup>-52</sup>].
+&nbsp; is in &nbsp; [1/2<sup>53</sup>, 1/2<sup>52</sup>].
 
 The relative difference gives an upper bound on the relative error due to rounding.
-In this context, one or the other end of the interval is called
+The upper end of the interval, 1/2<sup>52, is called
 [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the
@@ -200,21 +202,21 @@ func Float64Bisect(round bool) float64 {
         u := Rand64()
         for b := 0; b < 64; b++ {
 
-            if u & (1<<63) != 0 {       // take the leftmost bit of u
-                left = mean             // '1' bit -> select the right half, big numbers
+            if u & (1<<63) != 0 {              // evaluate the leftmost bit of u
+                left = mean                    // '1' bit -> select the right half, big numbers
             } else {
-                right = mean            // '0' bit -> select the left half, small numbers
+                right = mean                   // '0' bit -> select the left half, small numbers
             }
-            u <<= 1                     // shift u one bit to the left
+            u <<= 1                            // shift u one bit to the left
             mean = (left + right) / 2
-            if mean == left || mean == right { // are left and right adjacent floats
+            if mean == left || mean == right { // check if left and right are adjacent floats
                 if !round {
                     return left                // no rounding, truncate down
                 }
-                if b == 63 {
+                if b == 63 {                   // must have one rounding bit
                     u = Rand64()
                 }
-                if u & (1<<63) != 0 {          // take the rounding bit
+                if u & (1<<63) != 0 {          // evaluate the rounding bit
                     return right               // '1' bit -> round up
                 }
                 return left                    // '0' bit -> round down
@@ -261,7 +263,7 @@ unbiased random binary selection, e.g by flipping a coin. So, also the
 concept of real numbers is not necessary.
 
 Function Float64Bisect is slow for use as a general
-random float generator, but it is a useful tool in validating other generators' distributions.
+random float generator, but it is a useful reference tool in validating other generators' distributions.
 
 ### 4. Functions for a uniformly distributed float64 in [0, 1)
 
@@ -524,8 +526,8 @@ RandomReal distribution includes all floats in [2<sup>-1022</sup>, 1] and
 practically all subnormal floats in [0, 2<sup>-1022</sup>). Or maybe all
 subnormals, but this is not simple to test, for now.
 From the same random stream, RandomReal and random bisecting with
-rounding return the same floats in [2<sup>-1022</sup>, 1].
-In [0, 2<sup>-1022</sup>) they mostly (98.6%)
+rounding return the same floats in [2<sup>-1024</sup>, 1].
+In [0, 2<sup>-1024</sup>) they mostly (98.6%)
 return the same float and if not, the difference is not more than one ULP = 2<sup>-1074</sup>.
 
 Float64full with rounding is ~2 x faster than RandomReal,
@@ -553,7 +555,34 @@ Unless we are somehow simulating very rare events, ldexp in RandomReal and the c
 subnormal floats in Float64full are not needed. Slightly faster, especially RandomReal,
 and smaller functions could just cut off before 1023 leading zeros.
 
-#### 4.1 Modifying functions for rounding
+#### 4.1 Very fast ramdon float64 functions
+
+The time spent producing random float64's mainly goes to the generating the random
+uint64 values. If we replace the "full" random number generator by a simple
+multiplicative congruential pseudorandom number generator mod 2^64, we will
+get somethig like:
+
+```Go
+func FastFloat64(state *uint64) (next float64) {
+    *state *= 0xe9c5aaa5
+    return float64(*state >> 11) * 0x1p-53
+}
+```
+
+The multiplier is picked from the Table 6 in
+[Steele and Vigna (2020)](https://arxiv.org/pdf/2001.05304.pdf).
+The muliplication by 0xe9c5aaa5 is done by modulo 2^64, which the
+contemporay CPU's natively do very efficiently. With the 32-bit constant the
+intermediate product is 96-bit number,
+from which 32 high bits and 11 low bits are rejected.
+FastFloat64 uses 53 middle bit of 96-bit number, which may or may not
+produce 52 good significand bits for the float64. This is a small
+reasearch topic: _find good multipliers for float64 generation_ and
+test the results against the other methods. With simple and not
+comprehensive statistical testing the uniform distributions of
+the float64 values don't differ between functions FastFloat64 and Float64.
+
+#### 4.2 Modifying functions for rounding
 
 Rounding is relatively simple and cheap to implement in the Float64_x
 functions. Below are the base formulas and the corresponding

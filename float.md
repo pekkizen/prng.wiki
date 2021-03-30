@@ -79,7 +79,7 @@ is trivial for an evenly spaced distribution in [0, 1).
 For an unevenly spaced distribution, like floating-point numbers, this is
 a necessary condition:
 
-- _**Every random number in a proper discretization of the standard uniform distribution must have
+- _**Every floating point number in a proper discretization of the standard uniform distribution must have
 a probability equal to the space it occupies in [0, 1)**._
 
 This condition doesn't depend on the spacing and [0, 1) can
@@ -88,7 +88,7 @@ be divided into subintervals of different, even or uneven, spacings.
 In measuring floating-point number distances, the concept of
 [_ULP_](https://en.wikipedia.org/wiki/Unit_in_the_last_place)
 is generally used.
-A ULP means a _unit of least precision_ or a _unit in the last place_.
+An ULP means a _unit of least precision_ or a _unit in the last place_.
 The gap between two adjacent floats is 1 ULP.
 Two adjacent floats differ only in the least significand bit.
 ULP is in this article used as a **property of a floating-point number**:
@@ -98,7 +98,7 @@ ULP is in this article used as a **property of a floating-point number**:
 In
 [Jean-Michel Muller (2005): On the definition of ulp(x)](http://ljk.imag.fr/membres/Carine.Lucas/TPScilab/JMMuller/ulp-toms.pdf), ULP is defined as a property of a real number.
 In floating-point rounding, numbers < ULP(f) / 2 from f are rounded to f. If ULP(f) / 2 is exactly between
-two adjacent floats rounding is made to the float with '0' at the least swignificant position,
+two adjacent floats rounding is made to the float with '0' at the least significant position,
 the is the ties to even rule.
 
 The floats in [0, 1) (excluding subnormals) are exponentially distributed so that
@@ -231,8 +231,8 @@ e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after t
 This requires a Rand64() function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n must have
 at least n bits of internal state
-[(Vigna)](http://prng.di.unimi.it/). However capable an unbiased random generator is, it still
-never generates 1074 sequential random zeros.
+[(Vigna)](http://prng.di.unimi.it/). However capable an unbiased pseudo random number generator is, it still
+never generates 1074 sequential zeros.
 
 - **_The random bisection algorithm without rounding is equivalent to
 Perfect generator in the truncate mode._**
@@ -564,20 +564,20 @@ get somethig like:
 
 ```Go
 func FastFloat64(state *uint64) (next float64) {
-    *state *= 0xe9c5aaa5
+    *state *= 0xcb9c59b3f9f87d4d
     return float64(*state >> 11) * 0x1p-53
 }
 ```
 
-In a standard Go bechmark loop FastFloat64 takes 0.8 ns and
+In a standard Go bechmark loop FastFloat64 takes 0.85 ns and
 Float64 1.4 ns.
 The multiplier is picked from the Table 6 in
 [Steele and Vigna (2020)](https://arxiv.org/pdf/2001.05304.pdf).
-The multiplication by 0xe9c5aaa5 is done by modulo 2^64, which the
-contemporay CPU's natively do very efficiently. With the 32-bit constant the
-intermediate product is 96-bit number,
-from which 32 high bits and 11 low bits are rejected.
-FastFloat64 uses 53 middle bit of 96-bit number, which may or may not
+The multiplication by 0x83b5b142866da9d5 is done by modulo 2^64, which the
+contemporay CPU's natively do very efficiently. With the 64-bit multiplier
+the intermediate product is 128-bit number,
+from which 64 high bits and 11 low bits are rejected.
+FastFloat64 uses 53 middle bits of 128-bit number, which may or may not
 produce 53 good bits for the float64. This is a small
 reasearch topic: _find good multipliers for float64 generation_ and
 test the results against the other methods. With a simple and not

@@ -195,40 +195,40 @@ The IEEE 754 rounded mean of two adjacent floats cannot be used,
 because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
+//nextBit returns the next bit from the bitstream//
+func nextBit() uint64 {
+    ...
+}
+```
+
+```Go
 func Float64Bisect(round bool) float64 {
 
     left, mean, right := 0.0, 0.5, 1.0
     for {
-        u := Rand64()
-        for b := 0; b < 64; b++ {
+        if nextBit() == 1 {                // select the right half, big numbers 
+            left = mean                
+        } else {
+            right = mean                    // select the left half, small numbers
+        }
+        mean = (left + right) / 2
 
-            if u & (1<<63) != 0 {              // evaluate the leftmost bit of u
-                left = mean                    // '1' bit -> select the right half, big numbers
-            } else {
-                right = mean                   // '0' bit -> select the left half, small numbers
+        if mean == left || mean == right { // check if left and right are adjacent floats
+            if !round {
+                return left                // no rounding, truncate down
             }
-            u <<= 1                            // shift u one bit to the left
-            mean = (left + right) / 2
-            if mean == left || mean == right { // check if left and right are adjacent floats
-                if !round {
-                    return left                // no rounding, truncate down
-                }
-                if b == 63 {                   // must have one rounding bit
-                    u = Rand64()
-                }
-                if u & (1<<63) != 0 {          // evaluate the rounding bit
-                    return right               // '1' bit -> round up
-                }
-                return left                    // '0' bit -> round down
+            if nextBit() == 1 {          
+                return right               // '1' bit -> round up
             }
-       }
+            return left                    // '0' bit -> round down
+        }
     }
 }
 ```
 
 Float64Bisect can return every float in [0, 1),
 e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
-This requires a Rand64() function capable of generating 1074 sequential random zeros.
+This requires a nextBit() function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n must have
 at least n bits of internal state
 [(Vigna)](http://prng.di.unimi.it/). However capable an unbiased pseudo random number generator is, it still

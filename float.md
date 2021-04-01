@@ -195,7 +195,7 @@ The IEEE 754 rounded mean of two adjacent floats cannot be used,
 because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
-//nextBit returns the next bit from the bitstream//
+//nextBit returns the next bit from the bits queue//
 func nextBit() uint64 {
     ...
 }

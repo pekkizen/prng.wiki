@@ -174,17 +174,17 @@ than the desired accuracy. Return the interval middle value.
 The random bisection of the real interval [0, 1] is equivalent to selecting random
 bits of a binary decimal e.g. 0.011010011.... in [0, 1).
 Function **_BinaryToFloat_** implements the random bisection for floats and an arbitrary
-length random bit sequence.
-It stops after the interval is one ULP and cannot
+length random bit sequence provided by function **_nextBit_**.
+BinaryToFloat stops after the interval is one ULP and cannot
 be divided anymore. Every float in [0, 1) has a probability to be selected.
 The probability of a returned float is 1/2^bisections. This is
 also the ULP of the float, which ensures that the floats returned are from
 the complete uniform distribution of floats in [0, 1).
 
-The bit sequence provided by **_nextBit()_** can be interpreted as a binary decimal
+The bit sequence provided by nextBit can be interpreted as a binary decimal
 random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence e.g. 0.0110... in [0, 1).
-BinaryToFloat encodes this to a float64 by selecting the right half of the interval
+BinaryToFloat encodes this to a float by selecting the right half of the interval
 with a '1' bit and the left half with a '0' bit. BinaryToFloat implements also
 optional rounding of the binary decimal number at the final step when
 one of the two adjacent floats must be selected.

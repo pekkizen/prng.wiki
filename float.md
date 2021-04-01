@@ -112,7 +112,7 @@ have 2<sup>52</sup> evenly spaced adjacent floats with an ULP 1/2<sup>53+n</sup>
 &nbsp; is in &nbsp; [1/2<sup>53</sup>, 1/2<sup>52</sup>].
 
 The relative difference gives an upper bound on the relative error due to rounding.
-The upper end of the interval, 1/2<sup>52, is called
+The upper end of the interval, 1/2<sup>52</sup>, is called
 [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the
@@ -195,7 +195,7 @@ The IEEE 754 rounded mean of two adjacent floats cannot be used,
 because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
-//nextBit returns the next bit from the bits queue//
+//nextBit returns the next bit from the bit queue//
 func nextBit() uint64 {
     ...
 }
@@ -224,7 +224,7 @@ func Float64Bisect(round bool) float64 {
 }
 ```
 
-Float64Bisect can return every float in [0, 1),
+Float64Bisect can return every float in [0, 1],
 e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
 This requires a nextBit() function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n must have

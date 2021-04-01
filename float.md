@@ -199,17 +199,15 @@ because its last significand bit is always '0' by the ties to even rule.
 func nextBit() uint64 {
     ...
 }
-```
 
-```Go
 func Float64Bisect(round bool) float64 {
 
     left, mean, right := 0.0, 0.5, 1.0
     for {
-        if nextBit() == 1 {                // select the right half, big numbers 
+        if nextBit() == 1 {               // select the right half, big numbers 
             left = mean                
         } else {
-            right = mean                    // select the left half, small numbers
+            right = mean                   // select the left half, small numbers
         }
         mean = (left + right) / 2
 

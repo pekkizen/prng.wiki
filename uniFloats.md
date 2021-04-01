@@ -172,8 +172,8 @@ and repeat with the selected half. Stop when the interval length is less
 than the desired accuracy. Return the interval middle value.
 
 The random bisection of the real interval [0, 1] is equivalent to selecting random
-bits to a binary decimal e.g. 0.011010011.... in [0, 1).
-Function **_Float64Bisect_** implements the random bisection for floats and  an arbitrary
+bits of a binary decimal e.g. 0.011010011.... in [0, 1).
+Function **_BinaryToFloat_** implements the random bisection for floats and an arbitrary
 length random bit sequence.
 It stops after the interval is one ULP and cannot
 be divided anymore. Every float in [0, 1) has a probability to be selected.
@@ -181,11 +181,11 @@ The probability of a returned float is 1/2^bisections. This is
 also the ULP of the float, which ensures that the floats returned are from
 the complete uniform distribution of floats in [0, 1).
 
-The bit sequence provided by nextBit() can be interpreted as a binary decimal
+The bit sequence provided by **_nextBit()_** can be interpreted as a binary decimal
 random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence e.g. 0.0110... in [0, 1).
-Float64Bisect encodes this to a float64 by selecting the right half of the interval
-with a '1' bit and the left half with a '0' bit. Float64Bisect implements also
+BinaryToFloat encodes this to a float64 by selecting the right half of the interval
+with a '1' bit and the left half with a '0' bit. BinaryToFloat implements also
 optional rounding of the binary decimal number at the final step when
 one of the two adjacent floats must be selected.
 Without rounding the smaller float is always selected, which
@@ -196,11 +196,9 @@ because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
 //nextBit returns the next bit from the bit sequence//
-func nextBit() uint64 {
-    ...
-}
+func nextBit() uint64 {...}
 
-func Float64Bisect(round bool) float64 {
+func BinaryToFloat(round bool) float64 {
 
     left, mean, right := 0.0, 0.5, 1.0
     for {
@@ -224,7 +222,7 @@ func Float64Bisect(round bool) float64 {
 }
 ```
 
-Float64Bisect can return every float in [0, 1],
+BinaryToFloat can return every float in [0, 1],
 e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after that.
 This requires a nextBit() function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n must have
@@ -239,7 +237,7 @@ Perfect generator in the truncate mode._**
 in the round to the nearest mode._**
 
 These claims are obvious from the
-Float64Bisect algorithm and Perfect generator's definition, but still may need a
+BinaryToFloat algorithm and Perfect generator's definition, but still may need a
 proper proof.
 The equivalence with Perfect generator means, that the random bisection is
 the maximal accurate algorithm for random floats. All other algorithms
@@ -260,7 +258,7 @@ not a necessary interpretation. The same distribution is produced by any
 unbiased random binary selection, e.g by flipping a coin. So, also the
 concept of real numbers is not necessary.
 
-Function Float64Bisect is slow for use as a general
+Function BinaryToFloat is slow for use as a general
 random float generator, but it is a useful reference tool in validating other generators' distributions.
 
 ### 4. Functions for a uniformly distributed float64 in [0, 1)
@@ -549,11 +547,10 @@ func ldexp(f float64, exp uint64) float64 {
 }
 ```
 
-Unless we are somehow simulating very rare events, ldexp in RandomReal and the condition of handling
-subnormal floats in Float64full are not needed. Slightly faster, especially RandomReal,
-and smaller functions could just cut off before 1023 leading zeros.
+Unless we are somehow trying to simulate extremely rare events, ldexp in RandomReal and the condition of handling
+subnormal floats in Float64full are not needed. Slightly smaller/faster, especially RandomReal, functions could just cut off before 1023 leading zeros.
 
-#### 4.1 Very fast random float64 functions
+#### 4.1 Very fast random float64 functions ??? drop this
 
 The time spent producing pseudorandom float64's mainly goes to the generating the random
 uint64 values. If we replace the "full" random number generator by a simple
@@ -652,16 +649,16 @@ The explicit rounding makes the extended divide rounding faster.
 
 ### 5. The random bisection algorithm in functions
 
-Float64Bisect and Float64full are fully equivalent functions, with and without rounding.
-In [2<sup>-12</sup>, 1) Float64Bisect is equivalent to Float64_64 and
-in [2<sup>-65</sup>, 1) Float64Bisect is equivalent to Float64_117.
+BinaryToFloat and Float64full are fully equivalent functions, with and without rounding.
+In [2<sup>-12</sup>, 1) BinaryToFloat is equivalent to Float64_64 and
+in [2<sup>-65</sup>, 1) BinaryToFloat is equivalent to Float64_117.
 
 - _**Functions Float64_64, Float64_117 and Float64full partly or fully implement the random bisection algorithm**_.
 
-They are just ~100 x faster software implementations than Float64Bisect.
+They are just ~100 x faster software implementations than BinaryToFloat.
 Also function Float64 implements the random bisection in [1/2, 1).
 
-Float64Bisect with rounding returns the same floats >= 2<sup>-1022</sup> as RandomReal
+BinaryToFloat with rounding returns the same floats >= 2<sup>-1022</sup> as RandomReal
 and in [0, 2<sup>-1022</sup>) the difference of the floats is at most one
 ULP = 2<sup>-1074</sup>.
 

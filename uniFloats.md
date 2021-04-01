@@ -116,7 +116,7 @@ The upper end of the interval, 1/2<sup>52</sup>, is called
 [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon).
 The maximum ULP in [0, 1) is 1/2<sup>53</sup> in [1/2, 1).
 Most of the floats are near 0 and in [1/2, 1) are only ~0.1% of all the
-floats (~2^62) in [0, 1). If the unit distance were 1 kilometer, 98% of the
+floats in [0, 1). If the unit distance were 1 kilometer, 98% of the
 floats are within the first millimeter.
 
 _**The perfect random floating-point number generator**_ is defined as a
@@ -181,7 +181,7 @@ The probability of a returned float is 1/2^bisections. This is
 also the ULP of the float, which ensures that the floats returned are from
 the complete uniform distribution of floats in [0, 1).
 
-The bit sequence provided by Rand64() can be interpreted as a binary decimal
+The bit sequence provided by nextBit() can be interpreted as a binary decimal
 random number starting with an
 implicit '0' bit as the whole part: 0.bitsequence e.g. 0.0110... in [0, 1).
 Float64Bisect encodes this to a float64 by selecting the right half of the interval
@@ -195,7 +195,7 @@ The IEEE 754 rounded mean of two adjacent floats cannot be used,
 because its last significand bit is always '0' by the ties to even rule.
 
 ```Go
-//nextBit returns the next bit from the bit queue//
+//nextBit returns the next bit from the bit sequence//
 func nextBit() uint64 {
     ...
 }

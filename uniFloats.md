@@ -25,10 +25,10 @@ floats._
 
 This article presents,
 
-1. how to discretize the standard uniform distribution by floating-point numbers,
-2. the concept of the complete uniform distribution of floating-point numbers in [0, 1),
-3. the concept of the perfect random floating-point number generator,
-4. the method of random bisection to draw random numbers from the complete uniform distribution,
+1. how to discretize the _standard uniform distribution_ by floating-point numbers,
+2. the concept of the _complete uniform distribution of floating-point numbers_ in [0, 1),
+3. the concept of the _perfect random floating-point number generator_,
+4. the _method of random bisection_ to draw random numbers from the complete uniform distribution,
 5. the modification of _the random bisection_ method for rounding "real numbers",
 6. the equivalence of _the random bisection_ method and the perfect random floating-point number generator,
 7. three different rounding methods producing the same result,
@@ -173,15 +173,16 @@ than the desired accuracy. Return the interval middle value.
 
 The random bisection of the real interval [0, 1] is equivalent to selecting random
 bits of a binary decimal e.g. 0.011010011.... in [0, 1).
-Function **_BinaryToFloat_** implements _the random bisection_ for floats and
+Function **_BinaryToFloat_** implements _the random bisection_ for floats using
 a long enough random bit sequence provided by function **_NextBit_**.
 _BinaryToFloat_ stops after the interval is one ULP and cannot
-be divided anymore. Every float in [0, 1) has a probability to be selected.
+be divided anymore. Every float in [0, 1) has a probability to be selected.  
+
 The probability of a returned float is 1/2^bisections. This is
 also the ULP of the float, which ensures that the floats returned are from
-the _complete uniform distribution of floats_ in [0, 1). Or random bisecting
-as in functions
-_BinaryToFloat_ and _NextBit_ implement/define
+the _complete uniform distribution of floats_ in [0, 1). Also from an other
+point of view: _random bisecting_
+implementd by  functions _BinaryToFloat_ and _NextBit_ define
 the _complete uniform distribution of floats_.
 
 The bit sequence provided by _NextBit_ can be interpreted as a binary decimal

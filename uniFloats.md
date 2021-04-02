@@ -128,7 +128,7 @@ loses the 1, which mostly is wanted. The round to the nearest mode gives
 both 0 and 1, but with half of the probability of their neighbors.
 This is the best random float generator we ever could have. The round and
 truncate modes can be argued.
-This generator is referenced by the name _**Perfect generator**_.
+This generator is referenced by the name _**Perfect Generator**_.
 
  _**The Complete Uniform Distribution of Floating-point numbers in [0, 1)**_
 is defined as a distribution, where every float f in [0, 1)
@@ -139,13 +139,13 @@ distributions. The CDF and probability mass function are
 - P(f <= f<sub>k</sub>) = f<sub>k</sub> + ULP(f<sub>k</sub>)
 - P(f = f<sub>k</sub>) = ULP(f<sub>k</sub>)
 
-The distribution implements _Perfect generator_ in the truncate mode
+The distribution implements _Perfect Generator_ in the truncate mode
 and it is the maximal accurate floating-point discretization of
 the standard uniform distribution.
 However, by most definitions, this discrete distribution itself is not uniform,
 because of uneven spacing and unequal probabilities.
 The drawing random numbers from this distribution can be adjusted for
-rounding, i.e. to implement _Perfect generator_ in the round to nearest mode.
+rounding, i.e. to implement _Perfect Generator_ in the round to nearest mode.
 
 It is simple to draw random numbers from the _Complete Uniform Distribution of Floats_,
 even with fast functions.
@@ -173,7 +173,7 @@ than the desired accuracy. Return the interval middle value.
 
 The Random Bisection of the real interval [0, 1] is equivalent to selecting random
 bits of a binary decimal e.g. 0.011010011.... in [0, 1).
-Function **_BinaryToFloat_** implements _the Random Bisection_ for floats using
+Function **_BinaryToFloat_** implements _Random Bisection_ for floats using
 a long enough random bit sequence provided by the function **_NextBit_**.
 _BinaryToFloat_ stops after the interval is one ULP and cannot
 be divided anymore. Every float in [0, 1) has a probability to be selected.  
@@ -231,33 +231,32 @@ e.g. the minimum subnormal positive value 2<sup>-1074</sup> and the zero after t
 This requires a _NextBit_ function capable of generating 1074 sequential random zeros.
 A generator capable to produce a zero sequence of length n must have
 at least n bits of internal state
-[(Vigna)](http://prng.di.unimi.it/). However capable an _unbiased_ pseudo random number generator is, it still
-never generates 1074 sequential zeros.
+[(Vigna)](http://prng.di.unimi.it/). However capable an _unbiased_ pseudo random number generator is, it still never generates 1074 sequential zeros.
 
-- **_The Random Bisection algorithm without rounding is equivalent to
-Perfect generator in the truncate mode._**
+- **_Random Bisection without rounding is equivalent to
+Perfect Generator in the truncate mode._**
 
-- **_The Random Bisection algorithm with rounding is equivalent to Perfect generator
+- **_Random Bisection with rounding is equivalent to Perfect Generator
 in the round to the nearest mode._**
 
 These claims are obvious from the
-_BinaryToFloat_ algorithm and _Perfect generator's_ definition, but still may need a
+_BinaryToFloat_ algorithm and _Perfect Generator_'s definition, but still may need a
 proper proof.
-The equivalence with _Perfect generator_ means, that _the Random Bisection_ is
+The equivalence with _Perfect Generator_ means, that _Random Bisection_ is
 the maximal accurate algorithm for random floats. All other algorithms
 and functions can be faster, but not better approximations.
 
-The Random Bisection can also be regarded as a search algorithm,
+_Random Bisection_ can also be regarded as a search algorithm,
 which for a given bit sequence key finds the corresponding float.
 The bit sequence provides a unique binary search path to the float.
 As an algorithm, this binary search by bisection is quite dumb. From the first
 '1' bit it does 52 bisections and finally finds its own search key as the significand
-bits of the float found. In this regard, _the Random Bisection_
+bits of the float found. In this regard, _Random Bisection_
 doesn't compute the floats. It just finds the right float and returns it.
 The 52 significand bits of the returned float are exact copy from the bit sequence key
 and thus have the same randomness.
 
-The Random Bisection algorithm implements a binary decimal to float encoder, but this is
+_Random Bisection_ implements a binary decimal to float encoder, but this is
 not a necessary interpretation. The same distribution is produced by any
 unbiased random binary selection, e.g by flipping a coin. So, also the
 concept of real numbers is not necessary.
@@ -373,8 +372,7 @@ and it makes Float64_64 a practical choice with
 In [2<sup>-12</sup>, 1) the Float64_64 distribution is complete, every float is included.
 In [0, 2<sup>-12</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-64</sup>.
 Each leading zero doubles the float density and halves the individual float probability.
-Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more
-floats to select in a same length interval.
+Near 1 the individual float probability is 2048 x the probability near 0, but near 0 there are 2048 x more floats to select in a same length interval.
 
 The all over ratio of '1' bits in the least significant position is 0.499875,
 because all floats from [0, 2<sup>-12</sup>) have a '0' as the last significand bit.
@@ -637,9 +635,9 @@ Rounding slows down Float64_x functions ~10%.
 
 The three rounding methods are equivalent, although they do not look like it.
 For all unsigned integers u1 > 0  and any u2, the methods give the same float.
-For the same u1 and u2, also _the Random Bisection_ with rounding returns the same float.
+For the same u1 and u2, also _Random Bisection_ with rounding returns the same float.
 
-- **_The three rounding methods presented implements the Random Bisection with rounding algorithm._**
+- **_The three rounding methods presented implements Random Bisection with rounding algorithm._**
 
 The first two methods do the rounding explicitly and the _RandomReal_ method
 leaves it to the CPU.
@@ -657,16 +655,17 @@ _BinaryToFloat_ and Float64full are fully equivalent functions, with and without
 In [2<sup>-12</sup>, 1) _BinaryToFloat_ is equivalent to Float64_64 and
 in [2<sup>-65</sup>, 1) _BinaryToFloat_ is equivalent to Float64_117.
 
-- _**Functions Float64_64, Float64_117 and Float64full partly or fully implement the Random Bisection algorithm**_.
+- _**Functions Float64_64, Float64_117 and Float64full partly or fully implement
+Random Bisection**_.
 
 They are just ~100 x faster software implementations than _BinaryToFloat_.
-Also function Float64 implements _the Random Bisection_ in [1/2, 1).
+Also function Float64 implements _Random Bisection_ in [1/2, 1).
 
 _BinaryToFloat_ with rounding returns the same floats >= 2<sup>-1022</sup> as _RandomReal_
 and in [0, 2<sup>-1022</sup>) the difference of the floats is at most one
 ULP = 2<sup>-1074</sup>.
 
-- _**Function RandomReal implements the Random Bisection with rounding**_.
+- _**Function RandomReal implements Random Bisection with rounding**_.
 
 This is a somewhat unexpected result considering the way the rounding is done
 and only floating-point operations are used.
@@ -676,14 +675,14 @@ The other way around:
 process described by**_ [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
 
 In conclusion,
-_the Random Bisection_ algorithm is possible to implement as a fast function and
+_Random Bisection_ is possible to implement as a fast function and
 floating-point divide/multiply by powers of two is exact, at least by the amd64 CPU used.
 
 ### 6. The effect of rounding
 
-The three different rounding methods in _the Random Bisection_, random_real.c and _Float64fullR_
+The three different rounding methods in _Random Bisection_, random_real.c and _Float64fullR_
 produce the same numbers and probability distributions.
-From the way _the Random Bisection_
+From the way _Random Bisection_
 do the rounding, it is easy to derive the changed probability mass function and
 the cumulative distribution function:  
 
@@ -700,7 +699,7 @@ with rounding
 The change in the probabilities makes sense.
 The probability of f<sub>k</sub> is now the area around it, not after it.
 The probability is the same as the probability of getting an f = f<sub>k</sub>
-by _Perfect generator_'s round to the nearest mode.
+by _Perfect Generator_'s round to the nearest mode.
 
 But, ULP(f<sub>k-1</sub>) differs from ULP(f<sub>k</sub>) only at very few points,
 where the number of leading zeros change in the random bitstream.
@@ -721,7 +720,7 @@ The sum of all the taken probabilities is 2<sup>-54</sup> = probability to get a
 
 The cumulative distribution function is shifted 0.5 ULPs forward.
 The probability f <= f<sub>k</sub>  is now the same as the probability
-of getting a f <= f<sub>k</sub> by _Perfect generator_'s round to nearest mode.
+of getting a f <= f<sub>k</sub> by _Perfect Generator_'s round to nearest mode.
 
 The distributions at 0.5 are, without rounding
 
@@ -741,7 +740,7 @@ Interpreting the random bitstream as a binary decimal and properly
 rounding it to the nearest floating-point number may feel like
 the right thing to do. But we can as well select one of the two
 adjacent floats at random and get the same distribution and
-probabilities. _Perfect generator_ essentially does this in the round to the nearest mode.
+probabilities. _Perfect Generator_ essentially does this in the round to the nearest mode.
 
 If the rounding is properly done by selecting the bigger one from the two adjacent floats
 by the next incoming bit = '1', we get a more accurate binary decimal to
@@ -769,11 +768,11 @@ Otherwise, there is no reason to use rounding.
 
 ### 7. Conclusions
 
-The presented Complete Uniform Distribution of Floating-point numbers in [0, 1)
+The presented _Complete Uniform Distribution of Floating-point numbers_ in [0, 1)
 is the most accurate floating-point discretization of
 the standard uniform distribution of real numbers.
-The presented Random Bisection algorithm fully implements this distribution.
-The Random Bisection algorithm is efficiently implementable is software.
+The presented _Random Bisection_ algorithm fully implements this distribution.
+_Random Bisection_ is efficiently implementable is software.
 
 The methods implementing rounding "a real number" can be used to get the 1
 into the distribution.
@@ -784,4 +783,4 @@ divide method. At the cost of 1.7 x the 53-bit divide, it can return every float
 99.975% of the length of the unit interval
 and near zero it has 2048 x denser distribution than the 53-bit divide.
 Extensions of Float64_64, functions Float64_117 and Float64full
-can be used for denser or full distribution.
+can be used for denser or full distribution with very small extra cost.

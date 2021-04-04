@@ -651,15 +651,15 @@ The explicit rounding makes the extended divide rounding faster.
 
 ### 5. The Random Bisection algorithm in functions
 
-_BinaryToFloat_ and Float64full are fully equivalent functions, with and without rounding.
+_BinaryToFloat_ and _Float64full_ are fully equivalent functions, with and without rounding.
 In [2<sup>-12</sup>, 1) _BinaryToFloat_ is equivalent to Float64_64 and
 in [2<sup>-65</sup>, 1) _BinaryToFloat_ is equivalent to Float64_117.
 
 - _**Functions Float64_64, Float64_117 and Float64full partly or fully implement
 Random Bisection**_.
 
-They are just ~100 x faster software implementations than _BinaryToFloat_.
-Also function Float64 implements _Random Bisection_ in [1/2, 1).
+They are just much faster software implementations than _BinaryToFloat_.
+Also function _Float64_ implements _Random Bisection_ in [1/2, 1).
 
 _BinaryToFloat_ with rounding returns the same floats >= 2<sup>-1022</sup> as _RandomReal_
 and in [0, 2<sup>-1022</sup>) the difference of the floats is at most one
@@ -668,10 +668,9 @@ ULP = 2<sup>-1074</sup>.
 - _**Function RandomReal implements Random Bisection with rounding**_.
 
 This is a somewhat unexpected result considering the way the rounding is done
-and only floating-point operations are used.
-The other way around:
+and only floating-point operations are used. The other way around:
 
-- _**The Random Bisection with rounding implements the real number to float
+- _**Random Bisection with rounding implements the real number to float
 process described by**_ [Campbell (2014)](http://prng.di.unimi.it/random_real.c).
 
 In conclusion,
@@ -680,9 +679,9 @@ floating-point divide/multiply by powers of two is exact, at least by the amd64 
 
 ### 6. The effect of rounding
 
-The three different rounding methods in _Random Bisection_, random_real.c and _Float64fullR_
+The three different rounding methods in _BinaryToFloat_, random_real.c and _Float64fullR_
 produce the same numbers and probability distributions.
-From the way _Random Bisection_
+From the way _BinaryToFloat_
 do the rounding, it is easy to derive the changed probability mass function and
 the cumulative distribution function:  
 

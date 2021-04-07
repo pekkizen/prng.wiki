@@ -437,7 +437,7 @@ In [2<sup>-65</sup>, 1) the _Float64_117_ distribution is complete, every float 
 In [0, 2<sup>-65</sup>) the distribution has 2<sup>52</sup> evenly spaced floats with spacing 2<sup>-117</sup>.
 An accuracy exceeding this is probably never needed. The distribution has 33 times more
 floats than the 53-bit divide method.  The ratio of '1' bits in any position
-in the significand is not detectable different from 0.5.
+in the significand is not easily detectable different from 0.5.
 
 Function twoToMinus(n) returns 2<sup>-n</sup> as a float64.
 The exponent n must be <= 1022. twoToMinus(n) is equivalent to
